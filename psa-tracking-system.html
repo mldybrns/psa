@@ -1,0 +1,2406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PSA Property Tracking System</title>
+    
+    <!-- Fonts & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js"></script>
+
+    <style>
+        :root {
+            /* PSA Brand Colors restored */
+            --primary: #0038A8;
+            --primary-dark: #00287a;
+            --primary-light: #e0e7ff;
+            --accent: #FABE2C;
+            
+            /* UI Colors */
+            --bg-body: #f3f4f6;
+            --surface: #ffffff;
+            --border: #e5e7eb;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            
+            /* Semantic Colors */
+            --success-bg: #dcfce7;
+            --success-text: #166534;
+            --warning-bg: #fef9c3;
+            --warning-text: #854d0e;
+            --danger-bg: #fee2e2;
+            --danger-text: #991b1b;
+            --info-bg: #dbeafe;
+            --info-text: #1e40af;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        
+        html, body { 
+            height: 100vh; 
+            overflow: hidden; 
+            background-color: var(--bg-body); 
+            color: var(--text-main); 
+            display: flex; 
+            flex-direction: column; 
+        }
+
+        .hidden { display: none !important; }
+        .flex { display: flex; }
+        
+        /* --- AUTH SECTION --- */
+        .auth-wrapper { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            display: flex; justify-content: center; align-items: center; 
+            background: linear-gradient(135deg, #0038A8 0%, #0f172a 100%); 
+            z-index: 2000; 
+        }
+        
+        .auth-card { 
+            background: rgba(255, 255, 255, 0.98); 
+            padding: 3rem; 
+            border-radius: 16px; 
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); 
+            width: 100%; 
+            max-width: 420px; 
+            backdrop-filter: blur(10px);
+        }
+
+        .auth-header { text-align: center; margin-bottom: 2rem; }
+        
+        .auth-logo-img { 
+            width: 90px; height: 90px; 
+            margin: 0 auto 1.5rem; 
+            display: block; 
+            object-fit: contain;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));
+        }
+
+        .auth-tabs { 
+            display: flex; margin-bottom: 1.5rem; 
+            background: #f1f5f9; padding: 4px; border-radius: 8px; 
+        }
+        .auth-tab { 
+            flex: 1; text-align: center; padding: 0.6rem; 
+            cursor: pointer; color: var(--text-muted); 
+            font-weight: 500; border-radius: 6px; 
+            transition: all 0.2s; font-size: 0.9rem;
+        }
+        .auth-tab.active { 
+            background: white; color: var(--primary); 
+            font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.1); 
+        }
+
+        /* Forms */
+        .form-group { margin-bottom: 1.25rem; }
+        .form-group label { display: block; margin-bottom: 0.4rem; font-size: 0.85rem; color: var(--text-main); font-weight: 600; }
+        
+        .form-input, .modal-input, .modal-select, .modal-textarea { 
+            width: 100%; padding: 0.75rem; 
+            border: 1px solid var(--border); 
+            border-radius: 8px; 
+            outline: none; font-size: 0.95rem; 
+            transition: border-color 0.2s, box-shadow 0.2s;
+            background: #fff;
+        }
+        .form-input:focus, .modal-input:focus { 
+            border-color: var(--primary); 
+            box-shadow: 0 0 0 3px rgba(0, 56, 168, 0.1); 
+        }
+
+        .btn-primary { 
+            width: 100%; padding: 0.85rem; 
+            background-color: var(--primary); color: white; 
+            border: none; border-radius: 8px; 
+            font-weight: 600; cursor: pointer; 
+            transition: background 0.2s; font-size: 1rem; 
+        }
+        .btn-primary:hover { background-color: var(--primary-dark); }
+
+        /* --- DASHBOARD LAYOUT --- */
+        #dashboardSection { display: flex; flex-direction: column; height: 100%; }
+        
+        .main-header { 
+            background: var(--primary); 
+            padding: 0.75rem 1.5rem; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.15); 
+            border-bottom: none;
+            display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; 
+            z-index: 20;
+        }
+        .header-logo-container { display: flex; align-items: center; gap: 1rem; }
+        
+        .header-logo-img { 
+            width: 45px; height: 45px; 
+            object-fit: contain;
+            background: white; /* Optional: adds a white circle behind logo for contrast on blue */
+            border-radius: 50%;
+            padding: 2px;
+        }
+
+        .header-titles { display: flex; flex-direction: column; }
+        .republic-text { font-size: 0.65rem; text-transform: uppercase; color: rgba(255,255,255,0.8); letter-spacing: 0.5px; }
+        .agency-name { font-size: 1rem; font-weight: 700; color: #ffffff; }
+        .next-gp { 
+            font-size: 0.8rem; color: #000; 
+            background: var(--accent); padding: 2px 8px; border-radius: 4px; margin-left: 8px; font-weight: 600;
+        }
+
+        /* --- NAVIGATION --- */
+        .action-bar { 
+            background: white; 
+            padding: 0 1.5rem; 
+            border-bottom: 1px solid var(--border); 
+            display: flex; gap: 2rem; flex-shrink: 0; overflow-x: auto; 
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02);
+        }
+        
+        .nav-tab-btn { 
+            padding: 1rem 0.5rem; 
+            border: none; background: transparent;
+            cursor: pointer; font-size: 0.9rem; font-weight: 500; 
+            color: var(--text-muted); 
+            position: relative; 
+            display: flex; align-items: center; gap: 0.5rem; 
+            transition: color 0.2s; white-space: nowrap;
+        }
+        .nav-tab-btn:hover { color: var(--primary); }
+        .nav-tab-btn.active { color: var(--primary); font-weight: 600; }
+        .nav-tab-btn.active::after {
+            content: ''; position: absolute; bottom: 0; left: 0; width: 100%; height: 3px; 
+            background: var(--primary); border-radius: 3px 3px 0 0;
+        }
+        
+        /* Badges */
+        .badge { 
+            background-color: #ef4444; color: white; 
+            border-radius: 12px; padding: 2px 6px; 
+            font-size: 0.7rem; font-weight: 700; min-width: 18px; text-align: center;
+        }
+
+        /* --- WORKSPACE --- */
+        .workspace { flex: 1; padding: 1.5rem; overflow: hidden; position: relative; background: var(--bg-body); }
+
+        /* Grid Layouts */
+        #viewIssue { display: grid; grid-template-columns: 2.5fr 1fr; gap: 1.5rem; height: 100%; grid-template-rows: auto 1fr; }
+        #viewRequests, #viewProperty, #viewInspection, #viewApproval, #viewReleasing { height: 100%; display: flex; flex-direction: column; gap: 1.5rem; }
+        #viewDownload { display: grid; grid-template-areas: "select select" "sigs actions"; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 1.5rem; height: 100%; }
+        .area-select { grid-area: select; } .area-sigs { grid-area: sigs; } .area-actions { grid-area: actions; display: flex; flex-direction: column; gap: 1rem; overflow-y: auto; }
+        #viewUsers { display: grid; grid-template-columns: 1fr 2fr; gap: 1.5rem; height: 100%; }
+
+        .left-column { display: flex; flex-direction: column; gap: 1.5rem; height: 100%; overflow: hidden; grid-row: 1 / -1; }
+        .right-column { height: 100%; grid-row: 1 / -1; display: flex; flex-direction: column; }
+
+        /* Cards */
+        .card, .dl-card { 
+            background: white; border-radius: 12px; 
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1); 
+            padding: 1.25rem; display: flex; flex-direction: column; 
+            height: 100%; overflow: hidden; border: 1px solid var(--border);
+        }
+        
+        /* Card Headers */
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-shrink: 0; }
+        .card-title { font-size: 1.1rem; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 0.6rem; }
+        .card-title i { color: var(--primary); }
+        .card-subtitle { font-size: 0.85rem; color: var(--text-muted); margin-top: 4px; font-weight: 400; }
+        
+        /* Colored Borders - restored vibrant */
+        .border-blue { border-top: 4px solid var(--primary); }
+        .border-yellow { border-top: 4px solid var(--accent); }
+        .border-red { border-top: 4px solid #dc2626; }
+        .border-cyan { border-top: 4px solid #06b6d4; }
+        .border-green { border-top: 4px solid #16a34a; }
+        .border-purple { border-top: 4px solid #7c3aed; }
+        .border-orange { border-top: 4px solid #f97316; }
+        .border-teal { border-top: 4px solid #14b8a6; }
+
+        /* Scroll Area */
+        .scrollable-content { flex: 1; overflow-y: auto; padding-right: 4px; }
+        .scrollable-content::-webkit-scrollbar { width: 6px; height: 6px; }
+        .scrollable-content::-webkit-scrollbar-track { background: transparent; }
+        .scrollable-content::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        .scrollable-content::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Tables */
+        .data-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.9rem; }
+        .data-table th { 
+            position: sticky; top: 0; 
+            background-color: #f8fafc; color: var(--text-muted); 
+            text-align: left; padding: 0.75rem 1rem; 
+            font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em;
+            border-bottom: 1px solid var(--border); z-index: 10; 
+        }
+        .data-table td { 
+            padding: 0.85rem 1rem; 
+            border-bottom: 1px solid var(--border); 
+            color: var(--text-main); vertical-align: middle;
+        }
+        .data-table tbody tr:last-child td { border-bottom: none; }
+        .data-table tbody tr.main-row:hover { background-color: #f9fafb; }
+
+        /* Expandable Rows */
+        .hidden-row { display: none; }
+        .expanded-row { display: table-row; }
+        .expand-icon { color: var(--text-muted); font-size: 0.8rem; transition: transform 0.2s; }
+        
+        .inner-table { 
+            width: 100%; margin-top: 0.5rem; 
+            background: white; border-radius: 8px; 
+            overflow: hidden; border: 1px solid var(--border); 
+        }
+        .inner-table th { background-color: #f1f5f9; padding: 0.5rem 1rem; font-size: 0.75rem; }
+        .inner-table td { padding: 0.5rem 1rem; font-size: 0.85rem; border-bottom: 1px solid #f1f5f9; }
+
+        /* Search & Inputs */
+        .search-container { position: relative; margin-bottom: 1rem; flex-shrink: 0; }
+        .search-container i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+        .main-search { 
+            width: 100%; padding: 0.6rem 0.6rem 0.6rem 2.5rem; 
+            border: 1px solid var(--border); border-radius: 8px; 
+            font-size: 0.9rem; transition: all 0.2s;
+        }
+        .main-search:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0, 56, 168, 0.1); outline: none; }
+
+        /* Action Buttons */
+        .btn-new-pass { 
+            background-color: var(--primary); color: white; 
+            border: none; padding: 0.5rem 1rem; 
+            border-radius: 6px; font-size: 0.85rem; font-weight: 500; 
+            cursor: pointer; display: flex; align-items: center; gap: 0.5rem; 
+            transition: background 0.2s;
+        }
+        .btn-new-pass:hover { background-color: var(--primary-dark); }
+        
+        .btn-template { 
+            padding: 0.4rem 0.8rem; border: 1px solid var(--border); 
+            background: white; border-radius: 6px; 
+            font-size: 0.8rem; color: var(--text-main); cursor: pointer; 
+        }
+        .btn-template:hover { background: #f9fafb; border-color: #cbd5e1; }
+
+        /* Import Section */
+        .import-controls { display: flex; gap: 8px; margin-bottom: 1rem; flex-shrink: 0; }
+        .file-input-wrapper { display: flex; flex: 1; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+        .btn-import-trigger { background: #f8fafc; border: none; border-right: 1px solid var(--border); padding: 0.5rem 0.8rem; cursor: pointer; font-size: 0.85rem; color: var(--text-main); }
+        .file-placeholder { padding: 0.5rem; color: var(--text-muted); font-size: 0.85rem; background: white; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* Tags */
+        .tag-container { 
+            display: flex; flex-wrap: wrap; align-items: center; gap: 6px; 
+            width: 100%; padding: 0.4rem; 
+            border: 1px solid var(--border); border-radius: 8px; 
+            background: white; min-height: 42px; cursor: text; 
+        }
+        .tag-chip { 
+            background-color: var(--primary-light); color: var(--primary); 
+            font-size: 0.8rem; font-weight: 500; padding: 2px 8px; 
+            border-radius: 12px; display: flex; align-items: center; gap: 6px; 
+        }
+        .tag-input-field { border: none; outline: none; flex: 1; min-width: 80px; font-size: 0.9rem; padding: 2px; }
+
+        /* --- MODALS --- */
+        .modal-overlay { 
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0; 
+            background: rgba(0,0,0,0.5); backdrop-filter: blur(4px);
+            display: flex; justify-content: center; align-items: center; z-index: 3000; 
+            animation: fadeIn 0.2s ease-out;
+        }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .modal-content { 
+            background: white; width: 90%; max-width: 900px; max-height: 90vh; 
+            border-radius: 16px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); 
+            display: flex; flex-direction: column; overflow: hidden; 
+        }
+        .modal-header { 
+            padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border); 
+            display: flex; justify-content: space-between; align-items: center; 
+            background: white; 
+        }
+        .modal-title { font-size: 1.25rem; font-weight: 700; color: var(--text-main); }
+        .modal-body { padding: 1.5rem; overflow-y: auto; flex: 1; background: #fff; }
+        .modal-footer { 
+            padding: 1.25rem 1.5rem; border-top: 1px solid var(--border); 
+            display: flex; justify-content: flex-end; gap: 1rem; 
+            background: #f9fafb; 
+        }
+        
+        .modal-section { margin-bottom: 2.5rem; }
+        .section-title { 
+            font-size: 1rem; font-weight: 600; color: var(--text-main); 
+            margin-bottom: 1rem; border-bottom: 1px solid var(--border); 
+            padding-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem; 
+        }
+        .section-title i { color: var(--primary); }
+
+        .modal-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 1.5rem; margin-bottom: 1rem; }
+        
+        .add-item-box { 
+            background-color: #f8fafc; border: 1px dashed #cbd5e1; 
+            border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; 
+        }
+        .input-row { display: flex; gap: 1rem; align-items: flex-end; margin-bottom: 1rem; }
+        .input-row .form-group { flex: 1; }
+        .input-row .form-group:nth-child(2) { flex: 1.5; }
+        
+        .add-item-btn { 
+            background-color: var(--primary); color: white; border: none; 
+            padding: 0 1.25rem; border-radius: 8px; font-weight: 600; 
+            cursor: pointer; height: 44px; display: flex; align-items: center; 
+            gap: 0.5rem; transition: all 0.2s; flex-shrink: 0; font-size: 0.9rem;
+        }
+        .add-item-btn:hover { background-color: var(--primary-dark); transform: translateY(-1px); }
+
+        .accessories-wrapper { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding-top: 0.25rem; }
+        .checkbox-label { 
+            display: flex; align-items: center; gap: 0.5rem; cursor: pointer; 
+            font-size: 0.85rem; padding: 0.4rem 0.75rem; 
+            background: white; border: 1px solid var(--border); 
+            border-radius: 6px; transition: all 0.2s; color: var(--text-main); 
+        }
+        .checkbox-label:hover { border-color: #94a3b8; background: #f1f5f9; }
+        .checkbox-label input { accent-color: var(--primary); width: 16px; height: 16px; }
+
+        .modal-table-container { 
+            border: 1px solid var(--border); border-radius: 8px; 
+            overflow: hidden; 
+        }
+        .modal-table-header { 
+            display: grid; grid-template-columns: 1.2fr 1fr 1.2fr 2.5fr 1.5fr 50px; 
+            gap: 1rem; padding: 0.75rem 1rem; align-items: center; 
+            background-color: #f8fafc; color: var(--text-muted); 
+            font-weight: 600; font-size: 0.75rem; text-transform: uppercase; 
+            border-bottom: 1px solid var(--border); 
+        }
+        .modal-table-row { 
+            display: grid; grid-template-columns: 1.2fr 1fr 1.2fr 2.5fr 1.5fr 50px; 
+            gap: 1rem; padding: 0.75rem 1rem; align-items: center; 
+            border-bottom: 1px solid #f1f5f9; font-size: 0.9rem; color: var(--text-main); 
+        }
+        .modal-table-row:last-child { border-bottom: none; }
+
+        .btn-cancel { 
+            padding: 0.75rem 1.5rem; border: 1px solid var(--border); 
+            background: white; color: var(--text-main); border-radius: 8px; 
+            cursor: pointer; font-weight: 500; font-size: 0.9rem;
+            transition: background 0.2s;
+        }
+        .btn-cancel:hover { background: #f3f4f6; }
+        
+        .btn-save { 
+            padding: 0.75rem 1.5rem; background: var(--primary); 
+            color: white; border: none; border-radius: 8px; 
+            cursor: pointer; font-weight: 600; font-size: 0.9rem;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1); transition: background 0.2s;
+        }
+        .btn-save:hover { background: var(--primary-dark); }
+
+        .remove-btn { 
+            color: #ef4444; background: #fee2e2; border: none; 
+            width: 32px; height: 32px; border-radius: 6px; 
+            cursor: pointer; display: flex; align-items: center; justify-content: center; 
+            transition: background 0.2s; 
+        }
+        .remove-btn:hover { background: #fecaca; }
+
+        /* Status & Table Actions */
+        .btn-approve, .btn-release, .btn-reject, .btn-inspect, .btn-check { 
+            padding: 0.4rem 0.8rem; border-radius: 6px; 
+            cursor: pointer; font-size: 0.75rem; font-weight: 600; 
+            border: 1px solid transparent; 
+            transition: transform 0.1s;
+        }
+        .btn-approve { background: var(--success-bg); color: var(--success-text); border-color: #86efac; }
+        .btn-release { background: var(--info-bg); color: var(--info-text); border-color: #93c5fd; }
+        .btn-reject { background: var(--danger-bg); color: var(--danger-text); border-color: #fca5a5; }
+        .btn-inspect { background: var(--warning-bg); color: var(--warning-text); border-color: #fde047; }
+        .btn-check { background: var(--primary-light); color: var(--primary-dark); border-color: #bfdbfe; }
+
+        .status-badge { 
+            display: inline-block; padding: 0.25rem 0.75rem; 
+            border-radius: 9999px; font-size: 0.75rem; font-weight: 600; 
+        }
+        .st-pending { background-color: #f3e8ff; color: #6b21a8; }
+        .st-for-inspection { background-color: #e0e7ff; color: #3730a3; }
+        .st-approved { background-color: #dbeafe; color: #1e40af; }
+        .st-inspected { background-color: #fef9c3; color: #854d0e; }
+        .st-borrowed { background-color: #ffedd5; color: #9a3412; }
+        .st-returned { background-color: #dcfce7; color: #166534; }
+        .st-return-init { background-color: #ffedd5; color: #c2410c; animation: pulse 2s infinite; }
+        
+        /* Officer Profile */
+        .officer-profile { 
+            display: flex; align-items: center; gap: 12px; 
+            margin-bottom: 0.5rem;
+            padding: 0.5rem; background: #f8fafc; border-radius: 8px; border: 1px solid var(--border);
+        }
+        .officer-avatar { 
+            width: 36px; height: 36px; border-radius: 50%; 
+            background: var(--primary); color: white; 
+            display: flex; align-items: center; justify-content: center; 
+            font-weight: 600; font-size: 0.9rem; 
+        }
+        .officer-info { display: flex; flex-direction: column; }
+        .officer-name { font-weight: 600; color: var(--text-main); font-size: 0.85rem; }
+        .officer-role { font-size: 0.75rem; color: var(--text-muted); }
+
+        /* Download Section Specifics */
+        .dl-step { 
+            font-weight: 700; font-size: 0.85rem; 
+            margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.05em; 
+            display: flex; align-items: center; gap: 0.5rem;
+        }
+        
+        .big-dl-btn { 
+            margin-top: auto; border: 1px solid transparent; padding: 0.75rem; 
+            font-weight: 600; border-radius: 8px; 
+            cursor: pointer; display: flex; align-items: center; justify-content: center; 
+            gap: 0.6rem; font-size: 0.9rem; width: 100%; transition: all 0.2s;
+        }
+        .big-dl-btn:hover { transform: translateY(-1px); box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        
+        /* Modern Button Variants */
+        .btn-soft-red { background-color: #fef2f2; color: #dc2626; border-color: #fca5a5; }
+        .btn-soft-red:hover { background-color: #dc2626; color: white; border-color: #dc2626; }
+        
+        .btn-soft-yellow { background-color: #fffbeb; color: #d97706; border-color: #fcd34d; }
+        .btn-soft-yellow:hover { background-color: #d97706; color: white; border-color: #d97706; }
+        
+        .btn-soft-cyan { background-color: #ecfeff; color: #0891b2; border-color: #67e8f9; }
+        .btn-soft-cyan:hover { background-color: #0891b2; color: white; border-color: #0891b2; }
+
+        .dl-icon-circle {
+            width: 32px; height: 32px; border-radius: 50%; display: flex; 
+            align-items: center; justify-content: center; font-size: 1rem;
+        }
+
+        .record-item { 
+            display: flex; gap: 0.75rem; padding: 0.75rem; 
+            border-bottom: 1px solid var(--border); align-items: center;
+        }
+        .record-item:hover { background-color: #f9fafb; }
+        .warning-box { 
+            background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; 
+            padding: 0.75rem; font-size: 0.85rem; border-radius: 8px; 
+            text-align: center; margin-top: auto; 
+        }
+
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <!-- Hidden Logos for PDF Generation (Loaded into DOM but not visible on the webpage) -->
+    <div style="display: none;">
+        <img id="pdf-logo-psa" src="Bagong_Pilipinas_logo.png" alt="PSA Logo">
+        <img id="pdf-logo-bp" src="Philippine_Statistics_Authority.svg.png" alt="Bagong Pilipinas Logo">
+    </div>
+
+    <!-- AUTH SECTION -->
+    <div id="authSection" class="auth-wrapper">
+        <div class="auth-card">
+            <div class="auth-header">
+                <!-- Formal PSA Logo inserted here -->
+                <img src="Philippine_Statistics_Authority.svg.png" alt="PSA Logo" class="auth-logo-img">
+                <h2 style="color: var(--primary); font-weight: 700; margin-bottom: 0.5rem;">Gate Pass System</h2>
+                <p style="font-size: 0.9rem; color: var(--text-muted);">Philippine Statistics Authority</p>
+            </div>
+            <div class="auth-tabs">
+                <div class="auth-tab active" id="tabLogin" onclick="switchAuth('login')">Login</div>
+                <div class="auth-tab" id="tabSignup" onclick="switchAuth('signup')">Sign Up</div>
+            </div>
+            <form id="loginForm" onsubmit="handleLogin(event)">
+                <div class="form-group"><label>Email Address</label><input type="email" class="form-input" id="loginEmail" placeholder="Enter your email" required></div>
+                <div class="form-group"><label>Password</label><input type="password" class="form-input" id="loginPassword" placeholder="Enter password" required></div>
+                <button type="submit" class="btn-primary">Sign In</button>
+            </form>
+            <form id="signupForm" class="hidden" onsubmit="handleSignup(event)">
+                <div class="form-group"><label>Full Name</label><input type="text" class="form-input" id="signupName" required></div>
+                <div class="form-group"><label>Email Address</label><input type="email" class="form-input" id="signupEmail" required></div>
+                <div class="form-group"><label>Password</label><input type="password" class="form-input" id="signupPassword" required></div>
+                <button type="submit" class="btn-primary">Create Account</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MAIN APP SECTION -->
+    <div id="dashboardSection" class="hidden">
+        <header class="main-header">
+            <div class="header-logo-container">
+                <!-- Formal PSA Logo inserted here -->
+                <img src="Philippine_Statistics_Authority.svg.png" alt="PSA Logo" class="header-logo-img">
+                <div class="header-titles">
+                    <div class="republic-text">Republic of the Philippines</div>
+                    <div class="flex items-center">
+                        <span class="agency-name">Philippine Statistics Authority</span>
+                        <span class="next-gp" id="headerNextGP">| Next GP: ...</span>
+                    </div>
+                </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:1rem;">
+                <span id="userNameDisplay" style="font-weight: 600; color: #ffffff; font-size: 0.9rem;">User</span>
+                <button onclick="handleLogout()" style="color: var(--primary); background: #ffffff; padding: 6px 12px; border-radius: 6px; border: none; cursor: pointer; font-size: 0.8rem; font-weight: 600; transition: background 0.2s;">
+                    <i class="fa fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
+        </header>
+
+        <div class="action-bar">
+            <!-- Basic Tabs -->
+            <button class="nav-tab-btn active" id="tabIssue" onclick="switchMainTab('issue')"><i class="fa fa-clipboard-list"></i> Gate Pass</button>
+            <button class="nav-tab-btn inactive hidden" id="tabDownload" onclick="switchMainTab('download')"><i class="fa fa-file-pdf"></i> Download</button>
+            
+            <!-- Admin Only Tabs -->
+            <button class="nav-tab-btn inactive hidden" id="tabRequests" onclick="switchMainTab('requests')"><i class="fa fa-inbox"></i> Requests <span id="pendingReqBadge" class="badge hidden">0</span></button>
+            <button class="nav-tab-btn inactive hidden" id="tabProperty" onclick="switchMainTab('property')"><i class="fa fa-boxes"></i> Property</button>
+            <button class="nav-tab-btn inactive hidden" id="tabInspection" onclick="switchMainTab('inspection')"><i class="fa fa-check-double"></i> Inspection</button>
+            <button class="nav-tab-btn inactive hidden" id="tabApproval" onclick="switchMainTab('approval')"><i class="fa fa-file-signature"></i> Final Approval</button>
+            <button class="nav-tab-btn inactive hidden" id="tabReleasing" onclick="switchMainTab('releasing')"><i class="fa fa-dolly"></i> Releasing</button>
+            <button class="nav-tab-btn inactive hidden" id="tabUsers" onclick="switchMainTab('users')"><i class="fa fa-users"></i> Users <span id="adminBadge" class="badge hidden">0</span></button>
+        </div>
+
+        <div class="workspace">
+            <!-- VIEW 1: ISSUE -->
+            <div id="viewIssue" class="">
+                <div class="left-column">
+                    <div class="card border-blue" style="flex: 1;">
+                        <div class="card-header">
+                            <div class="card-title"><i class="fa fa-file-invoice" style="color: var(--primary);"></i> Issued Gate Pass</div>
+                            <button class="btn-new-pass" onclick="openModal()"><i class="fa fa-plus"></i> New Gate Pass</button>
+                        </div>
+                        <div class="search-container"><i class="fa fa-search"></i><input type="text" class="main-search" placeholder="Search by ID, Name or Project..." onkeyup="filterPasses(this.value)"></div>
+                        <div class="scrollable-content">
+                            <table class="data-table" id="issuedTable">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 40px;"></th> <!-- Expand Icon -->
+                                        <th>Gate Pass ID</th>
+                                        <th>Borrower</th>
+                                        <th>Destination</th>
+                                        <th>Project</th>
+                                        <th>Issue Date</th>
+                                        <th>Est. Return</th>
+                                        <th>Status</th>
+                                        <th style="text-align:center;">Forms</th>
+                                        <th style="text-align:center;">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="issuedBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="right-column card border-yellow">
+                    <div class="card-header" style="margin-bottom:0.5rem;">
+                        <div class="card-title" style="font-size:1rem;"><i class="fa fa-box-open" style="color:#d97706;"></i> <span id="inventoryTitle">Inventory</span></div>
+                        <button id="btnTemplate" class="btn-template" onclick="downloadTemplate()"><i class="fa fa-download"></i> Template</button>
+                    </div>
+                    <div id="importControls" class="import-controls">
+                        <div class="file-input-wrapper">
+                            <button class="btn-import-trigger" onclick="document.getElementById('fileImportInput').click()">Import...</button>
+                            <div class="file-placeholder" id="fileNameDisplay">Upload .xlsx</div>
+                            <input type="file" id="fileImportInput" hidden accept=".csv, .xlsx, .xls" onchange="handleFileUpload(this)">
+                        </div>
+                    </div>
+                    <div class="scrollable-content">
+                        <table class="data-table">
+                            <thead><tr><th>Serial</th><th>Type</th><th>Status</th><th>Action</th></tr></thead>
+                            <tbody id="inventoryBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: PROPERTY OFFICER (Jenor B. Blas) -->
+            <div id="viewProperty" class="hidden">
+                <div class="card border-orange" style="margin-bottom: 1rem; flex: 1; min-height: 0;">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title"><i class="fa fa-tasks"></i> Incoming Requests (Check Equipment)</div>
+                            <div class="card-subtitle">Verify items are available and not defective</div>
+                        </div>
+                        <div class="officer-profile">
+                            <div class="officer-avatar">JB</div>
+                            <div class="officer-info"><div class="officer-name">Jenor B. Blas</div><div class="officer-role">Property and Supply Officer</div></div>
+                        </div>
+                    </div>
+                    <div class="scrollable-content">
+                        <table class="data-table">
+                            <thead><tr><th style="width: 40px;"></th><th>Gate Pass ID</th><th>Borrower</th><th>Items Summary</th><th style="text-align:center;">Forms</th><th style="text-align:right;">Action</th></tr></thead>
+                            <tbody id="propertyRequestsBody"></tbody>
+                        </table>
+                        <div id="noPropertyRequestsMsg" style="padding:2rem; text-align:center; color:var(--text-muted); display:flex; flex-direction:column; align-items:center;"><i class="fa fa-check-circle" style="font-size:2rem; margin-bottom:1rem; opacity:0.2;"></i>No pending requests to check.</div>
+                    </div>
+                </div>
+                
+                <div class="card border-orange" style="flex: 1; min-height: 0;">
+                     <div class="card-header">
+                        <div class="card-title"><i class="fa fa-warehouse"></i> Inventory Reference</div>
+                    </div>
+                    <div class="scrollable-content">
+                        <table class="data-table">
+                            <thead><tr><th>Serial Number</th><th>Asset Tag</th><th>Property No.</th><th>Type</th><th>Current Status</th></tr></thead>
+                            <tbody id="propertyOfficerBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: INSPECTION OFFICER (MARY ANNE G. BASILIO) -->
+            <div id="viewInspection" class="hidden">
+                <div class="card border-teal">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title"><i class="fa fa-clipboard-check"></i> Inspection & Verification</div>
+                            <div class="card-subtitle">Double check items for errors (Forwarded by Property)</div>
+                        </div>
+                        <div class="officer-profile">
+                            <div class="officer-avatar">MB</div>
+                            <div class="officer-info"><div class="officer-name">MARY ANNE G. BASILIO</div><div class="officer-role">Inspection Officer</div></div>
+                        </div>
+                    </div>
+                    <div class="scrollable-content">
+                        <table class="data-table">
+                            <thead><tr><th style="width: 40px;"></th><th>Gate Pass ID</th><th>Borrower</th><th>Items Summary</th><th style="text-align:center;">Forms</th><th style="text-align:right;">Action</th></tr></thead>
+                            <tbody id="inspectionOfficerBody"></tbody>
+                        </table>
+                        <div id="noInspectionMsg" style="padding:2rem; text-align:center; color:var(--text-muted); display:flex; flex-direction:column; align-items:center;"><i class="fa fa-check-circle" style="font-size:2rem; margin-bottom:1rem; opacity:0.2;"></i>No items pending inspection.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: APPROVAL (MARICEL M. CARAGAN) -->
+            <div id="viewApproval" class="hidden">
+                <div class="card border-green">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title"><i class="fa fa-signature"></i> Final Approval</div>
+                            <div class="card-subtitle">Officer-in-Charge Approval</div>
+                        </div>
+                        <div class="officer-profile">
+                            <div class="officer-avatar">MC</div>
+                            <div class="officer-info"><div class="officer-name">MARICEL M. CARAGAN</div><div class="officer-role">Supervising Statistical Specialist / OIC</div></div>
+                        </div>
+                    </div>
+                    <div class="scrollable-content">
+                        <table class="data-table">
+                            <thead><tr><th>Gate Pass ID</th><th>Borrower</th><th>Project</th><th>Destination</th><th>Inspected By</th><th style="text-align:center;">Forms</th><th>Decision</th></tr></thead>
+                            <tbody id="approvalOfficerBody"></tbody>
+                        </table>
+                        <div id="noApprovalMsg" style="padding:2rem; text-align:center; color:var(--text-muted); display:flex; flex-direction:column; align-items:center;"><i class="fa fa-check-circle" style="font-size:2rem; margin-bottom:1rem; opacity:0.2;"></i>No items pending final approval.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW: RELEASING (Rigor Sison Cubinar) -->
+            <div id="viewReleasing" class="hidden">
+                <div class="card border-cyan">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title"><i class="fa fa-truck-loading"></i> Releasing</div>
+                            <div class="card-subtitle">Physical release of approved items</div>
+                        </div>
+                        <div class="officer-profile">
+                            <div class="officer-avatar">RC</div>
+                            <div class="officer-info"><div class="officer-name">Rigor Sison Cubinar</div><div class="officer-role">Releasing Officer</div></div>
+                        </div>
+                    </div>
+                    <div class="scrollable-content">
+                        <table class="data-table">
+                            <thead><tr><th>Gate Pass ID</th><th>Borrower</th><th>Items</th><th>Approved By</th><th style="text-align:center;">Forms</th><th>Action</th></tr></thead>
+                            <tbody id="releasingOfficerBody"></tbody>
+                        </table>
+                         <div id="noReleasingMsg" style="padding:2rem; text-align:center; color:var(--text-muted);">No items ready for release.</div>
+                    </div>
+                </div>
+                
+                <!-- NEW CARD for Returns -->
+                <div class="card border-cyan" style="margin-top: 1rem; border-top-color: #0e7490;"> <!-- darker cyan -->
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title"><i class="fa fa-undo"></i> Return Processing</div>
+                            <div class="card-subtitle">Receive items and verify completeness</div>
+                        </div>
+                    </div>
+                    <div class="scrollable-content">
+                         <table class="data-table">
+                            <!-- ADDED Est. Return Column Here -->
+                            <thead><tr><th>Gate Pass ID</th><th>Borrower</th><th>Items</th><th>Issue Date</th><th>Est. Return</th><th style="text-align:center;">Forms</th><th>Action</th></tr></thead>
+                            <tbody id="releasingReturnsBody"></tbody>
+                        </table>
+                        <div id="noReturnsMsg" style="padding:2rem; text-align:center; color:var(--text-muted);">No active borrows to return.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 2: REQUESTS (Existing) -->
+            <div id="viewRequests" class="hidden">
+                <div class="card border-purple" style="height: 100%;">
+                    <div class="card-header" style="margin-bottom:0.5rem;">
+                        <div class="card-title" style="color: #6b21a8;"><i class="fa fa-bell"></i> All Pending Requests (Overview)</div>
+                    </div>
+                    <div class="scrollable-content">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 40px;"></th> <!-- Expand Icon -->
+                                    <th>Gate Pass ID</th>
+                                    <th>Borrower</th>
+                                    <th>Date Requested</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pendingRequestsBody"></tbody>
+                        </table>
+                        <div id="noPendingRequestsMsg" style="padding:2rem; text-align:center; color:var(--text-muted); font-style:italic;">No pending requests.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 3: DOWNLOAD -->
+            <div id="viewDownload" class="hidden">
+                <div class="dl-card border-blue area-select"><div class="dl-step" style="color:var(--primary)">1. Select Records</div><div class="search-container" style="margin-bottom:0.5rem;"><i class="fa fa-search"></i><input type="text" id="pdfSearch" class="main-search" placeholder="Filter..." onkeyup="filterPdfList()"></div><div style="margin-bottom:0.5rem;"><button class="page-btn" style="padding:4px 8px; border:1px solid var(--border); background:white; border-radius:4px; cursor:pointer;" onclick="toggleSelectAll(true)">All</button><button class="page-btn" style="padding:4px 8px; border:1px solid var(--border); background:white; border-radius:4px; cursor:pointer;" onclick="toggleSelectAll(false)">None</button></div><div class="scrollable-content select-records-box" id="pdfRecordList"></div><div id="pdfSelectionWarning" class="warning-box">No selection</div></div>
+                <div class="dl-card border-blue area-sigs"><div class="dl-step" style="color:var(--primary)">2. Signatories</div><div class="form-group"><label>Issued / Checked By:</label><select id="sigSelect" class="form-input"><option value="JENOR B. BLAS">JENOR B. BLAS</option><option value="MARY ANNE G. BASILIO">MARY ANNE G. BASILIO</option><option value="JENOR B. BLAS / MARY ANNE G. BASILIO" selected>JENOR B. BLAS / MARY ANNE G. BASILIO</option></select><small style="color:var(--text-muted);font-size:0.75rem;">Position: Property and Supply Officer (Fixed)</small></div><div class="form-group" style="margin-top:auto;"><label>Approved By:</label><div style="background:#f9f9f9;padding:0.8rem;border:1px solid var(--border);border-radius:8px;"><input type="text" class="form-input" id="sigApprovedName" value="MARICEL M. CARAGAN" readonly style="font-weight:bold;margin-bottom:0.2rem;border:none;background:transparent;padding:0;cursor:default;"><input type="text" class="form-input" id="sigApprovedPos1" value="Supervising Statistical Specialist" readonly style="font-size:0.75rem;color:var(--text-muted);border:none;background:transparent;padding:0;font-style:italic;width:100%;cursor:default;"><input type="text" class="form-input" id="sigApprovedPos2" value="Officer-in-Charge, PSA NCR PSO V" readonly style="font-size:0.75rem;color:var(--text-muted);border:none;background:transparent;padding:0;font-style:italic;width:100%;cursor:default;"></div></div></div>
+                
+                <div class="area-actions">
+                    <!-- GATE PASS -->
+                    <div class="dl-card border-red" style="flex:1;">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                            <div>
+                                <div class="dl-step" style="margin:0; color:#dc2626;">3. Gate Pass</div>
+                                <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Standard Gate Pass Form</div>
+                            </div>
+                            <div class="dl-icon-circle" style="background:#fef2f2; color:#dc2626;"><i class="fa fa-file-pdf"></i></div>
+                        </div>
+                        <button class="big-dl-btn btn-soft-red" onclick="generateGatePassPDF()"><i class="fa fa-download"></i> Download PDF</button>
+                    </div>
+
+                    <!-- TRANSMITTAL -->
+                    <div class="dl-card border-yellow" style="flex:1;">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                            <div>
+                                <div class="dl-step" style="margin:0; color:#d97706;">4. Transmittal</div>
+                                <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Transmittal / Receipt Form</div>
+                            </div>
+                            <select class="form-input" id="transmittalOffice" style="width:auto; padding:0.2rem 0.5rem; font-size:0.8rem; height:32px; border-color:#fcd34d;">
+                                <option value="Las piñas City">Las Piñas</option>
+                                <option value="Parañaque City">Parañaque</option>
+                                <option value="Muntinlupa City">Muntinlupa</option>
+                                <option value="Pasay City">Pasay</option>
+                            </select>
+                        </div>
+                        <button class="big-dl-btn btn-soft-yellow" onclick="generateTransmittalPDF()"><i class="fa fa-download"></i> Download Form</button>
+                    </div>
+
+                    <!-- ACKNOWLEDGE -->
+                    <div class="dl-card border-cyan" style="flex:1;">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                            <div>
+                                <div class="dl-step" style="margin:0; color:#0891b2;">5. Acknowledge</div>
+                                <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.2rem;">Acknowledgment Receipt</div>
+                            </div>
+                            <div class="dl-icon-circle" style="background:#ecfeff; color:#0891b2;"><i class="fa fa-file-signature"></i></div>
+                        </div>
+                        <button class="big-dl-btn btn-soft-cyan" onclick="generateAckPDF()"><i class="fa fa-download"></i> Download PDF</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 4: USERS -->
+            <div id="viewUsers" class="hidden"><div class="card border-red"><div class="card-header"><div class="card-title" style="color:#dc2626;"><i class="fa fa-user-clock"></i> Pending</div></div><div class="scrollable-content"><table class="data-table"><thead><tr><th>Name</th><th>Email</th><th>Action</th></tr></thead><tbody id="pendingUsersBody"></tbody></table><div id="noPendingMsg" style="padding:20px;text-align:center;color:#999;" class="hidden">No pending requests.</div></div></div><div class="card border-green"><div class="card-header"><div class="card-title" style="color:#16a34a;"><i class="fa fa-users"></i> Active Users</div></div><div class="scrollable-content"><table class="data-table"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th></tr></thead><tbody id="activeUsersBody"></tbody></table></div></div></div>
+        </div>
+    </div>
+
+    <!-- MODAL (CREATE) -->
+    <div id="gatePassModal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <div class="modal-header"><div class="modal-title">New Gate Pass Transaction</div><button onclick="closeModal()" style="border:none;background:none;cursor:pointer;font-size:1.5rem;color:var(--text-muted);">&times;</button></div>
+            <div class="modal-body">
+                <div class="modal-section">
+                    <div class="section-title"><i class="fa fa-info-circle"></i> 1. Transaction Details</div>
+                    <div class="modal-form-grid">
+                        <div class="form-group"><label>Borrower:</label><input type="text" id="modalBorrower" class="modal-input" readonly style="background:#f1f5f9; color:var(--text-muted);"></div>
+                        <div class="form-group"><label>Project:</label><input type="text" id="modalProject" class="modal-input" placeholder="Enter Project Name"></div>
+                        <div class="form-group"><label>Destination:</label><input type="text" id="modalDestination" class="modal-input" placeholder="Enter Destination"></div>
+                        <div class="form-group"><label>Estimated Return Date:</label><input type="date" id="modalReturnDate" class="modal-input" value="2026-02-04"></div>
+                        <div class="form-group"><label>Time Out:</label><input type="text" id="modalTimeOut" class="modal-input" readonly style="background:#f1f5f9;"></div>
+                    </div>
+                    <div class="form-group" id="groupRemarks"><label>Remarks:</label><textarea id="modalRemarks" class="modal-textarea"></textarea></div>
+                </div>
+                
+                <div class="modal-section">
+                    <div class="section-title"><i class="fa fa-mouse-pointer"></i> 2. Equipment Items (Manual)</div>
+                    <div class="add-item-box">
+                        <div class="input-row">
+                            <div class="form-group" style="margin:0;">
+                                <label>Search Serial (single or multiple space-separated):</label>
+                                <input type="text" id="modalEquipmentSearch" list="equipmentList" class="modal-input" placeholder="e.g. SN001 SN002 SN003..." onchange="updateItemDescription()">
+                                <datalist id="equipmentList"></datalist>
+                            </div>
+                            <div class="form-group" style="margin:0;">
+                                <label>Description:</label>
+                                <input type="text" id="modalItemDescription" class="modal-input" readonly style="background:#f1f5f9; color:#64748b;" placeholder="Auto-filled">
+                            </div>
+                            <button class="add-item-btn" onclick="addModalItem()"><i class="fa fa-plus"></i> Add</button>
+                        </div>
+                        
+                        <div class="form-group" style="margin:0;">
+                            <label style="margin-bottom:0.8rem;">Accessories (Applied to all added items):</label>
+                            <div class="accessories-wrapper">
+                                <label class="checkbox-label"><input type="checkbox" id="accCharger"> Charger</label>
+                                <label class="checkbox-label"><input type="checkbox" id="accPBank"> Power Bank</label>
+                                <label class="checkbox-label"><input type="checkbox" id="accMouse"> Mouse</label>
+                                <label class="checkbox-label"><input type="checkbox" id="accBag"> Bag</label>
+                                <div style="display:flex; align-items:center; gap:0.5rem; margin-left:auto;">
+                                    <span style="font-size:0.8rem; color:var(--text-muted);">Other:</span>
+                                    <input type="text" id="accOther" class="modal-input" style="padding:0.4rem 0.8rem; width:150px; height:36px;" placeholder="Specifics...">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- NEW SECTION 3: BULK ADD -->
+                <div class="modal-section">
+                    <div class="section-title"><i class="fa fa-layer-group"></i> 3. Bulk Quantity Add</div>
+                    <div class="add-item-box" style="background-color: #f0f9ff; border: 1px solid #bae6fd;">
+                        <div class="input-row">
+                            <div class="form-group" style="flex:1;">
+                                <label>Equipment Type (Available Count):</label>
+                                <select id="bulkTypeSelect" class="modal-select">
+                                    <!-- Populated by JS -->
+                                </select>
+                            </div>
+                            <div class="form-group" style="width: 100px;">
+                                <label>Qty:</label>
+                                <input type="number" id="bulkQtyInput" class="modal-input" value="1" min="1">
+                            </div>
+                            <button class="add-item-btn" onclick="addBulkItems()" style="background-color: #0284c7;">
+                                <i class="fa fa-magic"></i> Auto-Add
+                            </button>
+                        </div>
+
+                        <!-- Added Accessories for Bulk -->
+                        <div class="form-group" style="margin:0;">
+                            <label style="margin-bottom:0.8rem;">Accessories (Applied to bulk items):</label>
+                            <div class="accessories-wrapper">
+                                <label class="checkbox-label"><input type="checkbox" id="bulkAccCharger"> Charger</label>
+                                <label class="checkbox-label"><input type="checkbox" id="bulkAccPBank"> Power Bank</label>
+                                <label class="checkbox-label"><input type="checkbox" id="bulkAccMouse"> Mouse</label>
+                                <label class="checkbox-label"><input type="checkbox" id="bulkAccBag"> Bag</label>
+                                <div style="display:flex; align-items:center; gap:0.5rem; margin-left:auto;">
+                                    <span style="font-size:0.8rem; color:var(--text-muted);">Other:</span>
+                                    <input type="text" id="bulkAccOther" class="modal-input" style="padding:0.4rem 0.8rem; width:150px; height:36px;" placeholder="Specifics...">
+                                </div>
+                            </div>
+                        </div>
+
+                        <p style="font-size:0.8rem; color:#64748b; margin-top:1rem;">
+                            <i class="fa fa-info-circle"></i> Automatically selects available serial numbers.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="modal-section">
+                    <div class="section-title"><i class="fa fa-list"></i> 4. Selected Items List</div>
+                    <div class="modal-table-container">
+                        <div class="modal-table-header">
+                            <div>Serial</div><div>Asset</div><div>Prop No</div><div>Description</div><div>Accs</div><div style="text-align:center;">Action</div>
+                        </div>
+                        <div id="modalItemsBody">
+                            <div class="modal-table-row" style="text-align:center; color:#94a3b8; display:block; padding:2rem;">
+                                No items added yet. Search a serial number above to begin.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer"><button class="btn-cancel" onclick="closeModal()">Cancel</button><button class="btn-save" onclick="saveGatePass()">Save Transaction</button></div>
+        </div>
+    </div>
+    
+    <!-- RELEASE MODAL -->
+    <div id="releaseModal" class="modal-overlay hidden">
+        <div class="modal-content" style="max-width: 500px; height: auto;">
+            <div class="modal-header"><div class="modal-title">Release Equipment - <span id="relDescTitle"></span></div></div>
+            <div class="modal-body">
+                <p><strong>Gate Pass:</strong> <span id="relGatePassId"></span></p>
+                <p><strong>Borrower:</strong> <span id="relBorrower"></span></p>
+                <div class="form-group" style="margin-top: 1rem;">
+                    <label>Guard on Duty (Out) <span style="color:red">*</span>:</label>
+                    <input type="text" id="relGuard" class="modal-input" placeholder="Enter Guard Name">
+                </div>
+                
+                <!-- NEW: PROOF UPLOAD FOR RELEASE -->
+                <div class="form-group" style="margin-top:1rem; padding:1rem; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px;">
+                    <label style="color:#166534;">Upload Signed Gate Pass (Release Proof) <span style="color:red">*</span></label>
+                    <input type="file" id="relProofFile" class="modal-input" accept=".pdf,.jpg,.jpeg,.png" onchange="handleRelProofFileSelect(this)">
+                    <p style="font-size:0.75rem; color:#15803d; margin-top:5px;">Required for completion. (PDF, JPG, PNG)</p>
+                    
+                    <!-- Preview Container -->
+                    <div id="relProofPreviewContainer" style="margin-top:10px; display:none; padding:10px; border:1px solid #ddd; background:#f9f9f9; text-align:center;">
+                        <span style="display:block; font-size:0.8rem; color:#666; margin-bottom:5px;">Preview:</span>
+                        <img id="relProofPreviewImg" style="max-width:100%; max-height:200px; display:none; margin:0 auto; border:1px solid #ccc;">
+                        <a id="relProofPreviewPdf" href="#" target="_blank" style="display:none; color:var(--primary); font-weight:bold; font-size:0.9rem;"><i class="fa fa-file-pdf"></i> View Selected PDF</a>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-cancel" onclick="document.getElementById('releaseModal').classList.add('hidden')">Cancel</button>
+                <button class="btn-save" style="background-color: #0891b2;" onclick="submitRelease()">Confirm Release</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- RETURN MODAL -->
+    <div id="returnModal" class="modal-overlay hidden">
+        <div class="modal-content" style="max-width: 500px; height: auto;">
+            <div class="modal-header"><div class="modal-title">Update Return - <span id="retDescTitle"></span></div></div>
+            <div class="modal-body">
+                <p><strong>Gate Pass:</strong> <span id="retGatePassId"></span></p>
+                <p><strong>Serial:</strong> <span id="retSerial"></span></p>
+                <div class="form-group"><label>Time Returned:</label><input type="text" id="retTime" class="modal-input"></div>
+                <!-- ID added here for toggling -->
+                <div class="form-group" id="groupReturnGuard"><label>Guard on Duty (Return) <span style="color:red">*</span>:</label><input type="text" id="retGuard" class="modal-input" placeholder="Enter Guard Name"></div>
+                
+                <!-- NEW: PROOF UPLOAD -->
+                <div class="form-group" style="margin-top:1rem; padding:1rem; background:#fff7ed; border:1px solid #fed7aa; border-radius:8px;">
+                    <label style="color:#c2410c;">Upload Signed Gate Pass (Proof of Return) <span style="color:red">*</span></label>
+                    <input type="file" id="retProofFile" class="modal-input" accept=".pdf,.jpg,.jpeg,.png" onchange="handleProofFileSelect(this)">
+                    <p style="font-size:0.75rem; color:#9a3412; margin-top:5px;">Required for completion. (PDF, JPG, PNG)</p>
+                    
+                    <!-- Preview Container -->
+                    <div id="proofPreviewContainer" style="margin-top:10px; display:none; padding:10px; border:1px solid #ddd; background:#f9f9f9; text-align:center;">
+                        <span style="display:block; font-size:0.8rem; color:#666; margin-bottom:5px;">Preview:</span>
+                        <img id="proofPreviewImg" style="max-width:100%; max-height:200px; display:none; margin:0 auto; border:1px solid #ccc;">
+                        <a id="proofPreviewPdf" href="#" target="_blank" style="display:none; color:var(--primary); font-weight:bold; font-size:0.9rem;"><i class="fa fa-file-pdf"></i> View Selected PDF</a>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer"><button class="btn-cancel" onclick="document.getElementById('returnModal').classList.add('hidden')">Cancel</button><button class="btn-save" style="background-color: #166534;" onclick="submitReturn()">Complete Return</button></div>
+        </div>
+    </div>
+
+    <!-- EXTEND MODAL -->
+    <div id="extendModal" class="modal-overlay hidden">
+        <div class="modal-content" style="max-width: 400px; height: auto;">
+            <div class="modal-header"><div class="modal-title">Extend Return Date</div></div>
+            <div class="modal-body">
+                <p><strong>Gate Pass:</strong> <span id="extGatePassId"></span></p>
+                <div class="form-group" style="margin-top: 1rem;">
+                    <label>New Return Date:</label>
+                    <input type="date" id="extNewDate" class="modal-input">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-cancel" onclick="document.getElementById('extendModal').classList.add('hidden')">Cancel</button>
+                <button class="btn-save" style="background-color: #0891b2;" onclick="submitExtend()">Save New Date</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- QUICK DOWNLOAD MODAL (FOR ADMIN TABLES) -->
+    <div id="quickDownloadModal" class="modal-overlay hidden">
+        <div class="modal-content" style="max-width: 500px; height: auto;">
+            <div class="modal-header">
+                <div class="modal-title">Download Forms - <span id="qdGatePassId"></span></div>
+                <button onclick="document.getElementById('quickDownloadModal').classList.add('hidden')" style="border:none;background:none;cursor:pointer;font-size:1.5rem;color:var(--text-muted);">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Issued / Checked By:</label>
+                    <select id="qdSigChecked" class="form-input">
+                        <option value="JENOR B. BLAS">JENOR B. BLAS</option>
+                        <option value="MARY ANNE G. BASILIO">MARY ANNE G. BASILIO</option>
+                        <option value="JENOR B. BLAS / MARY ANNE G. BASILIO" selected>JENOR B. BLAS / MARY ANNE G. BASILIO</option>
+                    </select>
+                    <small style="color:var(--text-muted);font-size:0.75rem;">Property and Supply Officer (Fixed)</small>
+                </div>
+                <div class="form-group">
+                    <label>Approved By:</label>
+                    <input type="text" id="qdSigApproved" class="form-input" value="MARICEL M. CARAGAN" readonly style="background-color: #f8fafc; color: var(--text-main); font-weight: bold; cursor: default;">
+                    <input type="text" id="qdSigPos1" class="form-input" style="margin-top:4px; background-color: #f8fafc; color: var(--text-muted); cursor: default;" value="Supervising Statistical Specialist" readonly>
+                    <input type="text" id="qdSigPos2" class="form-input" style="margin-top:4px; background-color: #f8fafc; color: var(--text-muted); cursor: default;" value="Officer-in-Charge, PSA NCR PSO V" readonly>
+                </div>
+                <div class="form-group">
+                    <label>Transmittal Office (For Transmittal):</label>
+                    <select id="qdTransmittalOffice" class="form-input">
+                        <option value="Las piñas City">Las Piñas</option>
+                        <option value="Parañaque City">Parañaque</option>
+                        <option value="Muntinlupa City">Muntinlupa</option>
+                        <option value="Pasay City">Pasay</option>
+                    </select>
+                </div>
+
+                <div style="display:flex; flex-direction:column; gap:0.5rem; margin-top:1.5rem;">
+                    <button class="btn-primary" style="background-color:#dc2626;" onclick="executeQuickDownload('gp')"><i class="fa fa-file-pdf"></i> Download Gate Pass</button>
+                    <button class="btn-primary" style="background-color:#d97706;" onclick="executeQuickDownload('trans')"><i class="fa fa-file-pdf"></i> Download Transmittal</button>
+                    <button class="btn-primary" style="background-color:#0891b2;" onclick="executeQuickDownload('ack')"><i class="fa fa-file-signature"></i> Download Acknowledgment</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SUCCESS MODAL -->
+    <div id="successReturnModal" class="modal-overlay hidden">
+        <div class="modal-content" style="max-width: 400px; height: auto; text-align: center; padding: 2rem;">
+            <h3 style="margin-top:0; color: var(--success-text);">Item Returned</h3><div style="font-size: 3rem; color: var(--success-text); margin: 1rem 0;">&#10003;</div><p>Returned: <span id="successRetTime"></span></p><button class="btn-cancel" onclick="document.getElementById('successReturnModal').classList.add('hidden')" style="margin-top: 1rem;">Close</button>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "http://127.0.0.1:5000/api";
+        const BASE_URL = "http://127.0.0.1:5000"; // For file uploads path
+        let inventoryData = [], issuedPasses = [], currentUser = null, modalItems = [], selectedPdfRecords = new Set(), sigTags = [];
+        let nextGatePassId = "PSA-GP-001", currentReturnItem = null, currentReleaseItem = null;
+        let quickDownloadId = null;
+
+        // --- AUTH ---
+        function handleLogin(e) {
+            e.preventDefault();
+            const em = document.getElementById('loginEmail').value, pw = document.getElementById('loginPassword').value;
+            fetch(`${API_URL}/login`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({email: em, password: pw}) })
+            .then(res => res.json())
+            .then(res => {
+                if(res.success) loginSuccess(res.user); else alert(res.message);
+            })
+            .catch(err => alert("Connection Failed. Is the Python server running?"));
+        }
+
+        function loginSuccess(user) {
+            currentUser = user;
+            document.getElementById('userNameDisplay').textContent = currentUser.name;
+            document.getElementById('authSection').classList.add('hidden');
+            document.getElementById('dashboardSection').classList.remove('hidden');
+            
+            const isAdmin = currentUser.role === 'admin';
+            const email = currentUser.email.toLowerCase();
+            
+            // Define roles based on email
+            const isSuperAdmin = email === 'admin@psa.gov.ph';
+            const isProperty = email === 'jblas@psa.gov.ph' || isSuperAdmin;
+            const isInspection = email === 'mabasilio@psa.gov.ph' || isSuperAdmin;
+            const isApproval = email === 'mcaragan@psa.gov.ph' || isSuperAdmin;
+            const isReleasing = email === 'rcubinar@psa.gov.ph' || isSuperAdmin;
+
+            // Hide all admin tabs by default
+            const adminTabs = ['tabUsers', 'tabRequests', 'tabProperty', 'tabInspection', 'tabApproval', 'tabReleasing', 'tabDownload'];
+            adminTabs.forEach(id => {
+                const el = document.getElementById(id);
+                if(el) el.classList.add('hidden');
+            });
+
+            if (isAdmin) {
+                // General Admin tab (Overview of pending requests)
+                document.getElementById('tabRequests').classList.remove('hidden');
+                
+                // Specific Role Tabs
+                if (isProperty) document.getElementById('tabProperty').classList.remove('hidden');
+                if (isInspection) document.getElementById('tabInspection').classList.remove('hidden');
+                if (isApproval) document.getElementById('tabApproval').classList.remove('hidden');
+                if (isReleasing) document.getElementById('tabReleasing').classList.remove('hidden');
+                
+                // Users Approval (Releasing Officer only)
+                if (isReleasing) document.getElementById('tabUsers').classList.remove('hidden');
+                
+                // Download PDF (Releasing and Property Officers only)
+                if (isReleasing || isProperty) document.getElementById('tabDownload').classList.remove('hidden');
+
+                // Inventory import controls (Property Officer & Releasing Officer)
+                const canImport = isProperty || isReleasing;
+                document.getElementById('importControls').classList.toggle('hidden', !canImport);
+                document.getElementById('btnTemplate').classList.toggle('hidden', !canImport);
+                document.getElementById('inventoryTitle').textContent = canImport ? "Import your file" : "Inventory List";
+            } else {
+                document.getElementById('importControls').classList.add('hidden');
+                document.getElementById('btnTemplate').classList.add('hidden');
+                document.getElementById('inventoryTitle').textContent = "Inventory List";
+            }
+
+            loadInventory(); 
+            loadGatePasses(); 
+            
+            if (isReleasing) {
+                loadUsers(); // Only load user approvals if Releasing Officer / SuperAdmin
+            }
+        }
+
+        function handleSignup(e) { 
+            e.preventDefault();
+            const data = { name: document.getElementById('signupName').value, email: document.getElementById('signupEmail').value, password: document.getElementById('signupPassword').value };
+            fetch(`${API_URL}/signup`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) })
+            .then(res => res.json())
+            .then(res => { alert(res.message); if(res.success) switchAuth('login'); });
+        }
+        function handleLogout() { location.reload(); }
+        function switchAuth(t) { document.getElementById('loginForm').classList.toggle('hidden', t!=='login'); document.getElementById('signupForm').classList.toggle('hidden', t==='login'); document.getElementById('tabLogin').classList.toggle('active', t==='login'); document.getElementById('tabSignup').classList.toggle('active', t!=='login'); }
+
+        // --- DATA LOADING ---
+        function loadInventory() {
+            fetch(`${API_URL}/inventory`).then(res => res.json()).then(data => {
+                inventoryData = data.map(i => ({ id: i.id, serial: i.serial_number, asset: i.asset_no, property_number: i.property_number, type: i.equipment_type, status: i.status }));
+                renderInventory('all'); updateEquipmentDatalist();
+                if(currentUser && currentUser.role === 'admin') renderAdminWorkflowTabs();
+            });
+        }
+
+        function loadGatePasses() {
+            fetch(`${API_URL}/gatepasses`).then(res => res.json()).then(allData => {
+                const uniqueIds = new Set(allData.map(p => p.uniqueId));
+                nextGatePassId = `PSA-GP-${String(uniqueIds.size + 1).padStart(3, '0')}`;
+                document.getElementById('headerNextGP').textContent = `| Next GP: ${nextGatePassId}`;
+                
+                const isAdmin = currentUser && currentUser.role === 'admin';
+                const pendingRequests = allData.filter(p => p.status === 'Pending');
+                
+                renderPendingRequests(pendingRequests);
+                document.getElementById('pendingReqBadge').textContent = pendingRequests.length;
+                document.getElementById('pendingReqBadge').classList.toggle('hidden', pendingRequests.length === 0);
+
+                let displayPasses = isAdmin ? allData.filter(p => p.status !== 'Pending') : allData.filter(p => p.borrower === currentUser.name);
+                issuedPasses = allData; // Store all for processing (like PDF gen)
+                
+                // Render with specific scope
+                renderIssuedTable(isAdmin ? allData : displayPasses);
+                updateEquipmentDatalist(); 
+                if(isAdmin) renderAdminWorkflowTabs();
+            });
+        }
+
+        function loadUsers() {
+            fetch(`${API_URL}/users`).then(res => res.json()).then(users => {
+                const pBody = document.getElementById('pendingUsersBody'), aBody = document.getElementById('activeUsersBody');
+                pBody.innerHTML = ''; aBody.innerHTML = '';
+                users.forEach(u => {
+                    if (u.status === 'pending') {
+                        pBody.innerHTML += `<tr><td>${u.name}</td><td>${u.email}</td><td><button class="btn-approve" onclick="updateUserStatus('${u.email}', 'approve')">Approve</button> <button class="btn-reject" onclick="updateUserStatus('${u.email}', 'reject')">Reject</button></td></tr>`;
+                    } else {
+                        aBody.innerHTML += `<tr><td>${u.name}</td><td>${u.email}</td><td>${u.role}</td><td style="color:var(--success-text)">${u.status}</td></tr>`;
+                    }
+                });
+                document.getElementById('adminBadge').textContent = users.filter(u=>u.status==='pending').length;
+                document.getElementById('adminBadge').classList.toggle('hidden', !users.some(u=>u.status==='pending'));
+            });
+        }
+        
+        function updateUserStatus(email, action) {
+            fetch(`${API_URL}/users/update`, { method: 'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({email, action}) })
+            .then(res => res.json()).then(res => { if(res.success) loadUsers(); else alert(res.message); });
+        }
+
+        // --- RENDER FUNCTIONS ---
+        function renderInventory(f) {
+            const isAdmin = currentUser && currentUser.role === 'admin';
+            document.getElementById('inventoryBody').innerHTML = inventoryData.filter(i => f==='all' || i.type===f).map(i => {
+                const st = i.status || 'Available';
+                const color = st === 'Borrowed' ? '#d97706' : '#16a34a';
+                const delBtn = isAdmin ? `<button onclick="deleteInventoryItem(${i.id})" style="border:none;background:none;color:#ef4444;cursor:pointer;"><i class="fa fa-trash"></i></button>` : '';
+                return `<tr><td>${i.serial}</td><td>${i.type}</td><td style="color:${color};font-weight:600">${st}</td><td>${delBtn}</td></tr>`;
+            }).join('');
+        }
+
+        function deleteInventoryItem(id) {
+            if(!confirm("Delete this item?")) return;
+            fetch(`${API_URL}/inventory/delete`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id}) })
+            .then(res=>res.json()).then(r => { if(r.success) loadInventory(); else alert(r.message); });
+        }
+
+        function renderPendingRequests(data) {
+            const tbody = document.getElementById('pendingRequestsBody');
+            const msg = document.getElementById('noPendingRequestsMsg');
+            tbody.innerHTML = '';
+            
+            if (data.length === 0) {
+                msg.classList.remove('hidden');
+            } else {
+                msg.classList.add('hidden');
+                // Group by Unique ID for display
+                const grouped = {};
+                data.forEach(item => {
+                    if (!grouped[item.uniqueId]) grouped[item.uniqueId] = { ...item, items: [] };
+                    grouped[item.uniqueId].items.push(item);
+                });
+
+                tbody.innerHTML = Object.values(grouped).map(p => {
+                    const rowId = `req-${p.uniqueId.replace(/[^a-zA-Z0-9]/g, '')}`;
+                    
+                    // Inner items table rows
+                    let itemsRows = p.items.map(i => `
+                        <tr>
+                            <td>${i.description}</td>
+                            <td>${i.serial}</td>
+                            <td>${i.asset || '-'}</td>
+                            <td>${i.property_number || '-'}</td>
+                            <td>${i.accessories || '-'}</td>
+                        </tr>`).join('');
+
+                    const innerTable = `
+                        <table class="inner-table">
+                            <thead><tr><th>Description</th><th>Serial No.</th><th>Asset No.</th><th>Property No.</th><th>Accessories</th></tr></thead>
+                            <tbody>${itemsRows}</tbody>
+                        </table>
+                        <div style="margin-top: 0.8rem; font-size: 0.85rem; color: #475569;">
+                            <strong>Project:</strong> ${p.project} &nbsp;&nbsp;|&nbsp;&nbsp;
+                            <strong>Destination:</strong> ${p.destination} &nbsp;&nbsp;|&nbsp;&nbsp;
+                            <strong>Remarks:</strong> ${p.remarks || 'None'}
+                        </div>
+                    `;
+
+                    return `
+                    <tr class="main-row" onclick="toggleDetails('${rowId}')" style="cursor: pointer; border-bottom: 1px solid #eee;">
+                        <td style="text-align:center; width:40px;"><i class="fa fa-chevron-right expand-icon" id="icon-${rowId}"></i></td>
+                        <td style="font-weight:600; color:#6b21a8;">${p.uniqueId} <span style="font-size:0.75rem; color:#64748b; font-weight:normal;">(${p.items.length} items)</span></td>
+                        <td style="font-weight:600;">${p.borrower}</td>
+                        <td>${p.issueDate.split(' ')[0]}</td>
+                        <td><span class="status-badge st-pending">Pending</span></td>
+                    </tr>
+                    <tr class="details-row hidden-row" id="details-${rowId}">
+                        <td colspan="5" style="padding: 1.2rem 2.5rem 1.5rem 2.5rem; background-color: #f8fafc; border-bottom: 2px solid #cbd5e1; box-shadow: inset 0 3px 6px rgba(0,0,0,0.02);">
+                            ${innerTable}
+                        </td>
+                    </tr>`;
+                }).join('');
+            }
+        }
+        
+        // --- NEW ADMIN WORKFLOW RENDERER ---
+        function renderAdminWorkflowTabs() {
+            const groupByTrans = (list) => {
+                const g = {};
+                list.forEach(i => {
+                    if(!g[i.uniqueId]) g[i.uniqueId] = {...i, allItems: []};
+                    g[i.uniqueId].allItems.push(`${i.description} (${i.serial})`);
+                });
+                return Object.values(g);
+            };
+
+            // 1. Property Officer: View Availability & Pending Requests
+            document.getElementById('propertyOfficerBody').innerHTML = inventoryData.map(i => {
+                const st = i.status || 'Available';
+                const color = st === 'Borrowed' ? 'st-borrowed' : 'st-returned';
+                return `<tr><td>${i.serial}</td><td>${i.asset}</td><td>${i.property_number}</td><td>${i.type}</td>
+                <td><span class="status-badge ${color}">${st}</span></td></tr>`;
+            }).join('');
+            
+            const pendingProp = issuedPasses.filter(p => p.status === 'Pending');
+            
+            // Group for Expandable Table
+            const groupedPendingProp = {};
+            pendingProp.forEach(p => {
+                if (!groupedPendingProp[p.uniqueId]) groupedPendingProp[p.uniqueId] = { ...p, itemsList: [] };
+                groupedPendingProp[p.uniqueId].itemsList.push(p);
+            });
+            const groupedPendingList = Object.values(groupedPendingProp);
+
+            document.getElementById('propertyRequestsBody').innerHTML = groupedPendingList.length ? groupedPendingList.map(p => {
+                const rowId = `prop-row-${p.uniqueId.replace(/[^a-zA-Z0-9]/g, '')}`;
+                const itemSummary = p.itemsList.map(i => i.description).join(', ');
+                const displaySummary = itemSummary.length > 60 ? itemSummary.substring(0, 60) + '...' : itemSummary;
+
+                const innerRows = p.itemsList.map(i => `
+                    <tr>
+                        <td>${i.description}</td>
+                        <td>${i.serial}</td>
+                        <td>${i.asset || '-'}</td>
+                        <td>${i.property_number || '-'}</td>
+                        <td>${i.accessories || '-'}</td>
+                    </tr>`).join('');
+
+                const innerTable = `
+                    <table class="inner-table">
+                        <thead><tr><th>Description</th><th>Serial No.</th><th>Asset No.</th><th>Property No.</th><th>Accessories</th></tr></thead>
+                        <tbody>${innerRows}</tbody>
+                    </table>`;
+
+                return `
+                <tr class="main-row" onclick="toggleDetails('${rowId}')" style="cursor: pointer;">
+                    <td style="text-align:center;"><i class="fa fa-chevron-right expand-icon" id="icon-${rowId}"></i></td>
+                    <td style="font-weight:bold; color:var(--primary);">${p.uniqueId} <span style="font-size:0.75rem; color:#64748b; font-weight:normal;">(${p.itemsList.length} items)</span></td>
+                    <td>${p.borrower}</td>
+                    <td style="color:#475569; font-size:0.85rem;">${displaySummary}</td>
+                    <td style="text-align:center;">
+                        <button class="btn-check" title="Download Forms" onclick="event.stopPropagation(); openQuickDownload('${p.uniqueId}')"><i class="fa fa-download"></i></button>
+                    </td>
+                    <td style="text-align:right;">
+                        <button class="btn-check" onclick="event.stopPropagation(); updatePassStatus('${p.uniqueId}', 'For Inspection')"><i class="fa fa-check"></i> Check & Forward</button>
+                        <button class="btn-reject" onclick="event.stopPropagation(); updatePassStatus('${p.uniqueId}', 'Rejected')"><i class="fa fa-times"></i> Reject</button>
+                    </td>
+                </tr>
+                <tr class="details-row hidden-row" id="details-${rowId}">
+                    <td colspan="6" style="padding: 1rem 2rem; background-color: #f8fafc; border-bottom: 2px solid #cbd5e1;">
+                        ${innerTable}
+                        <div style="margin-top:0.5rem; font-size:0.8rem; color:#64748b;"><strong>Remarks:</strong> ${p.remarks || 'None'}</div>
+                    </td>
+                </tr>
+                `;
+            }).join('') : '';
+            document.getElementById('noPropertyRequestsMsg').classList.toggle('hidden', groupedPendingList.length > 0);
+
+
+            // 2. Inspection Officer: View 'For Inspection' (Double Check)
+            const pendingInsp = issuedPasses.filter(p => p.status === 'For Inspection');
+            
+            // Group for Expandable Table
+            const groupedPendingInsp = {};
+            pendingInsp.forEach(p => {
+                if (!groupedPendingInsp[p.uniqueId]) groupedPendingInsp[p.uniqueId] = { ...p, itemsList: [] };
+                groupedPendingInsp[p.uniqueId].itemsList.push(p);
+            });
+            const groupedInspList = Object.values(groupedPendingInsp);
+            
+            document.getElementById('inspectionOfficerBody').innerHTML = groupedInspList.length ? groupedInspList.map(p => {
+                const rowId = `insp-row-${p.uniqueId.replace(/[^a-zA-Z0-9]/g, '')}`;
+                const itemSummary = p.itemsList.map(i => i.description).join(', ');
+                const displaySummary = itemSummary.length > 60 ? itemSummary.substring(0, 60) + '...' : itemSummary;
+
+                const innerRows = p.itemsList.map(i => `
+                    <tr>
+                        <td>${i.description}</td>
+                        <td>${i.serial}</td>
+                        <td>${i.asset || '-'}</td>
+                        <td>${i.property_number || '-'}</td>
+                        <td>${i.accessories || '-'}</td>
+                    </tr>`).join('');
+
+                const innerTable = `
+                    <table class="inner-table">
+                        <thead><tr><th>Description</th><th>Serial No.</th><th>Asset No.</th><th>Property No.</th><th>Accessories</th></tr></thead>
+                        <tbody>${innerRows}</tbody>
+                    </table>`;
+
+                return `
+                <tr class="main-row" onclick="toggleDetails('${rowId}')" style="cursor: pointer;">
+                    <td style="text-align:center;"><i class="fa fa-chevron-right expand-icon" id="icon-${rowId}"></i></td>
+                    <td style="font-weight:bold; color:var(--primary);">${p.uniqueId} <span style="font-size:0.75rem; color:#64748b; font-weight:normal;">(${p.itemsList.length} items)</span></td>
+                    <td>${p.borrower}</td>
+                    <td style="color:#475569; font-size:0.85rem;">${displaySummary}</td>
+                    <td style="text-align:center;">
+                        <button class="btn-check" title="Download Forms" onclick="event.stopPropagation(); openQuickDownload('${p.uniqueId}')"><i class="fa fa-download"></i></button>
+                    </td>
+                    <td style="text-align:right;">
+                        <button class="btn-inspect" onclick="event.stopPropagation(); updatePassStatus('${p.uniqueId}', 'Inspected')"><i class="fa fa-check-double"></i> Mark Verified</button>
+                    </td>
+                </tr>
+                <tr class="details-row hidden-row" id="details-${rowId}">
+                    <td colspan="6" style="padding: 1rem 2rem; background-color: #f8fafc; border-bottom: 2px solid #cbd5e1;">
+                        ${innerTable}
+                        <div style="margin-top:0.5rem; font-size:0.8rem; color:#64748b;"><strong>Remarks:</strong> ${p.remarks || 'None'}</div>
+                    </td>
+                </tr>
+                `;
+            }).join('') : '';
+             document.getElementById('noInspectionMsg').classList.toggle('hidden', groupedInspList.length > 0);
+
+            // 3. Approval Officer: View 'Inspected' -> Action 'Approved'
+            const inspected = issuedPasses.filter(p => p.status === 'Inspected');
+            const groupedInspected = groupByTrans(inspected);
+            
+            document.getElementById('approvalOfficerBody').innerHTML = groupedInspected.length ? groupedInspected.map(p => `
+                <tr>
+                    <td style="font-weight:bold;">${p.uniqueId}</td>
+                    <td>${p.borrower}</td>
+                    <td>${p.project}</td>
+                    <td>${p.destination}</td>
+                    <td>MARY ANNE BASILIO</td>
+                    <td style="text-align:center;">
+                        <button class="btn-check" title="Download Forms" onclick="openQuickDownload('${p.uniqueId}')"><i class="fa fa-download"></i></button>
+                    </td>
+                    <td>
+                        <button class="btn-approve" onclick="updatePassStatus('${p.uniqueId}', 'Approved')"><i class="fa fa-thumbs-up"></i> Final Approve</button>
+                        <button class="btn-reject" onclick="updatePassStatus('${p.uniqueId}', 'Rejected')"><i class="fa fa-times"></i> Reject</button>
+                    </td>
+                </tr>
+            `).join('') : '';
+            document.getElementById('noApprovalMsg').classList.toggle('hidden', groupedInspected.length > 0);
+
+            // 4. Releasing Officer: View 'Approved' -> Action 'Borrowed' (Physical Release)
+            const approved = issuedPasses.filter(p => p.status === 'Approved');
+            const groupedApproved = groupByTrans(approved);
+            
+            document.getElementById('releasingOfficerBody').innerHTML = groupedApproved.length ? groupedApproved.map(p => `
+                <tr>
+                    <td style="font-weight:bold;">${p.uniqueId}</td>
+                    <td>${p.borrower}</td>
+                    <td>${p.allItems.length} Item(s)</td>
+                    <td>MARICEL CARAGAN</td>
+                    <td style="text-align:center;">
+                        <button class="btn-check" title="Download Forms" onclick="openQuickDownload('${p.uniqueId}')"><i class="fa fa-download"></i></button>
+                    </td>
+                    <td><button class="btn-release" onclick="openReleaseModal('${p.uniqueId}')"><i class="fa fa-hand-holding"></i> Release Physically</button></td>
+                </tr>
+            `).join('') : '';
+            document.getElementById('noReleasingMsg').classList.toggle('hidden', groupedApproved.length > 0);
+            
+             // 4.1 Releasing Officer: View 'Borrowed' -> Action 'Returned'
+            const activeBorrows = issuedPasses.filter(p => p.status === 'Borrowed' || p.status === 'Return Initiated');
+            const groupedReturns = groupByTrans(activeBorrows);
+            groupedReturns.sort((a,b) => (b.status === 'Return Initiated') - (a.status === 'Return Initiated'));
+            
+            document.getElementById('releasingReturnsBody').innerHTML = groupedReturns.length ? groupedReturns.map(p => {
+                const isInit = p.status === 'Return Initiated';
+                const rowStyle = isInit ? 'background-color:#fff7ed;' : '';
+                const badge = isInit ? '<span class="status-badge st-return-init">User Ready</span>' : '';
+                
+                // STRICT RULE: Only show process button if initiated. If just borrowed, admin CANNOT initiate from here.
+                let actionButton = '';
+                if (isInit) {
+                    actionButton = `<button class="btn-release" style="background:#dcfce7; color:#166534; border-color:#86efac" onclick="openReturnModalFromAdmin('${p.uniqueId}')"><i class="fa fa-check"></i> Process Return</button>`;
+                } else {
+                    actionButton = `<span style="color:#64748b; font-style:italic; font-size:0.8rem;">Waiting for Borrower</span>`;
+                }
+                
+                // Add Extend Button
+                const extendBtn = `<button class="btn-check" style="margin-right:4px;" onclick="openExtendModal('${p.uniqueId}', '${p.returnDate}')" title="Extend Return Date"><i class="fa fa-calendar-plus"></i></button>`;
+
+                return `
+                <tr style="${rowStyle}">
+                    <td style="font-weight:bold;">${p.uniqueId} ${badge}</td>
+                    <td>${p.borrower}</td>
+                    <td>${p.allItems.length} Item(s)</td>
+                    <td>${p.issueDate.split(' ')[0]}</td>
+                    <td>${p.returnDate ? p.returnDate.split(' ')[0] : '-'}</td>
+                    <td style="text-align:center;">
+                        <button class="btn-check" title="Download Forms" onclick="openQuickDownload('${p.uniqueId}')"><i class="fa fa-download"></i></button>
+                    </td>
+                    <td style="display:flex; align-items:center;">${extendBtn} ${actionButton}</td>
+                </tr>
+            `}).join('') : '';
+            document.getElementById('noReturnsMsg').classList.toggle('hidden', groupedReturns.length > 0);
+        }
+
+        // --- QUICK DOWNLOAD MODAL ---
+        function openQuickDownload(uid) {
+            quickDownloadId = uid;
+            document.getElementById('qdGatePassId').textContent = uid;
+            document.getElementById('quickDownloadModal').classList.remove('hidden');
+        }
+
+        function executeQuickDownload(type) {
+            const dataToDownload = issuedPasses.filter(p => p.uniqueId === quickDownloadId);
+            if (!dataToDownload.length) return alert("Data not found for this Gate Pass.");
+
+            const sigChecked = document.getElementById('qdSigChecked').value;
+            const sigApproved = document.getElementById('qdSigApproved').value;
+            const sigPos1 = document.getElementById('qdSigPos1').value;
+            const sigPos2 = document.getElementById('qdSigPos2').value;
+            const transOffice = document.getElementById('qdTransmittalOffice').value;
+
+            if (type === 'gp') generateGatePassPDF(dataToDownload, [sigChecked], sigApproved, sigPos1, sigPos2);
+            if (type === 'trans') generateTransmittalPDF(dataToDownload, [sigChecked], transOffice);
+            if (type === 'ack') generateAckPDF(dataToDownload);
+        }
+
+        function openReleaseModal(uniqueId) {
+            const item = issuedPasses.find(p => p.uniqueId === uniqueId);
+            if(!item) return;
+            currentReleaseItem = item;
+            document.getElementById('relDescTitle').textContent = item.description + " (and others)";
+            document.getElementById('relGatePassId').textContent = item.uniqueId;
+            document.getElementById('relBorrower').textContent = item.borrower;
+            document.getElementById('relGuard').value = item.guardOut || '';
+            
+            // Clear previous file input and preview
+            const fileInput = document.getElementById('relProofFile');
+            if(fileInput) fileInput.value = '';
+            handleRelProofFileSelect(fileInput); // Hide preview
+
+            document.getElementById('releaseModal').classList.remove('hidden');
+        }
+
+        // Handle proof file selection preview for RELEASE
+        function handleRelProofFileSelect(input) {
+            const file = input.files ? input.files[0] : null;
+            const container = document.getElementById('relProofPreviewContainer');
+            const img = document.getElementById('relProofPreviewImg');
+            const pdfLink = document.getElementById('relProofPreviewPdf');
+            
+            if (file) {
+                container.style.display = 'block';
+                const url = URL.createObjectURL(file);
+                
+                if (file.type.startsWith('image/')) {
+                    img.src = url; img.style.display = 'block';
+                    pdfLink.style.display = 'none';
+                } else if (file.type === 'application/pdf') {
+                    img.style.display = 'none';
+                    pdfLink.href = url; pdfLink.style.display = 'inline-block';
+                    pdfLink.textContent = "View PDF: " + file.name;
+                }
+            } else {
+                container.style.display = 'none';
+            }
+        }
+
+        function submitRelease() {
+            const guardVal = document.getElementById('relGuard').value.trim();
+            const fileInput = document.getElementById('relProofFile');
+
+            if(!guardVal) return alert("Guard Name (Out) is required to release the equipment.");
+            
+            // FILE UPLOAD VALIDATION
+            if (fileInput.files.length === 0) {
+                return alert("You MUST upload the signed Gate Pass (Proof of Release) to complete this process.");
+            }
+            
+            // Create FormData object for file upload
+            const formData = new FormData();
+            formData.append('uniqueId', currentReleaseItem.uniqueId);
+            formData.append('guardOut', guardVal);
+            formData.append('adminEmail', currentUser.email);
+            formData.append('proofFile', fileInput.files[0]);
+
+            fetch(`${API_URL}/release-gatepass`, {
+                method: 'POST', 
+                body: formData 
+            }).then(res=>res.json()).then(r => {
+                if(r.success) {
+                    document.getElementById('releaseModal').classList.add('hidden');
+                    alert("Release Completed and Proof Uploaded Successfully!");
+                    loadGatePasses(); loadInventory();
+                } else alert(r.message);
+            });
+        }
+        
+        function openReturnModalFromAdmin(uniqueId) {
+            const item = issuedPasses.find(p => p.uniqueId === uniqueId);
+            if(item) openReturnModal(item);
+        }
+
+        // --- EXTEND LOGIC ---
+        let currentExtendId = null;
+        function openExtendModal(id, current) {
+            currentExtendId = id;
+            document.getElementById('extGatePassId').textContent = id;
+            // Format current date YYYY-MM-DD for input
+            document.getElementById('extNewDate').value = current ? current.split(' ')[0] : '';
+            document.getElementById('extendModal').classList.remove('hidden');
+        }
+
+        function submitExtend() {
+            const newDate = document.getElementById('extNewDate').value;
+            if(!newDate) return alert("Please select a new date.");
+            
+            fetch(`${API_URL}/gatepass/extend`, {
+                method: 'POST', 
+                headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({
+                    uniqueId: currentExtendId,
+                    newDate: newDate,
+                    adminEmail: currentUser.email
+                })
+            })
+            .then(res => res.json())
+            .then(res => {
+                if(res.success) {
+                    alert("Return Date Extended Successfully!");
+                    document.getElementById('extendModal').classList.add('hidden');
+                    loadGatePasses();
+                } else {
+                    alert(res.message);
+                }
+            });
+        }
+
+        function updatePassStatus(uniqueId, status, guardOut = null) {
+            const payload = { uniqueId, status };
+            if (guardOut) payload.guardOut = guardOut; 
+
+            fetch(`${API_URL}/gatepass/update-status`, { 
+                method: 'POST', 
+                headers: {'Content-Type':'application/json'}, 
+                body: JSON.stringify(payload) 
+            })
+            .then(res => res.json())
+            .then(res => {
+                if(res.success) {
+                    let msg = "Updated!";
+                    if(status === 'For Inspection') msg = "Property Checked! Forwarded to Inspection Officer.";
+                    if(status === 'Inspected') msg = "Items Verified! Sent to OIC for Approval.";
+                    if(status === 'Approved') msg = "Approved! Sent to Releasing Officer.";
+                    if(status === 'Borrowed') msg = "Items Released Physically!";
+                    if(status === 'Rejected') msg = "Request Rejected.";
+                    if(status === 'Return Initiated') msg = "Return Initiated! Releasing Officer can now process return.";
+                    
+                    alert(msg);
+                    loadGatePasses(); loadInventory();
+                } else {
+                    alert(res.message);
+                }
+            });
+        }
+
+        // Expanded Issue Table Logic
+        function renderIssuedTable(data) {
+            const email = currentUser.email.toLowerCase();
+            const isAdmin = currentUser && currentUser.role === 'admin';
+            const isReleasing = email === 'rcubinar@psa.gov.ph' || email === 'admin@psa.gov.ph';
+
+            // Group data by Gate Pass uniqueId
+            const groupedData = {};
+            data.forEach(p => {
+                if (!groupedData[p.uniqueId]) {
+                    groupedData[p.uniqueId] = { ...p, itemsList: [] };
+                }
+                groupedData[p.uniqueId].itemsList.push({
+                    description: p.description,
+                    serial: p.serial,
+                    asset: p.asset,
+                    property_number: p.property_number,
+                    accessories: p.accessories
+                });
+            });
+
+            document.getElementById('issuedBody').innerHTML = Object.values(groupedData).map((p, idx) => {
+                let statusBadge = p.status;
+                let actionBtn = '';
+                const st = p.status || 'Borrowed'; 
+
+                // Styling Badges
+                if (st === 'Pending') statusBadge = `<span class="status-badge st-pending">Pending Check</span>`;
+                else if (st === 'For Inspection') statusBadge = `<span class="status-badge st-for-inspection">For Inspection</span>`;
+                else if (st === 'Inspected') statusBadge = `<span class="status-badge st-inspected">For Approval</span>`;
+                else if (st === 'Approved') statusBadge = `<span class="status-badge st-approved">For Release</span>`;
+                else if (st === 'Borrowed') statusBadge = `<span class="status-badge st-borrowed">Borrowed</span>`;
+                else if (st === 'Returned') statusBadge = `<span class="status-badge st-returned">Returned</span>`;
+                else if (st === 'Rejected') statusBadge = `<span class="status-badge bg-red" style="padding:2px 6px; border-radius:10px;">Rejected</span>`;
+                else if (st === 'Return Initiated') statusBadge = `<span class="status-badge st-return-init">Return Initiated</span>`;
+
+                // Forms Action Button (Available to all users)
+                let formsBtn = `<button class="btn-check" title="Download Forms" onclick="event.stopPropagation(); openQuickDownload('${p.uniqueId}')"><i class="fa fa-download"></i></button>`;
+
+                // Proof files UI buttons
+                let retProofBtn = '';
+                if (p.returnProof) {
+                    retProofBtn = `<button class="btn-check" style="margin-right:5px; background:#e0f2fe; color:#0369a1; border-color:#bae6fd;" onclick="event.stopPropagation(); window.open('${BASE_URL}/uploads/${p.returnProof}', '_blank')"><i class="fa fa-file-contract"></i> Ret. Proof</button>`;
+                }
+                let relProofBtn = '';
+                if (p.releaseProof) {
+                    relProofBtn = `<button class="btn-check" style="margin-right:5px; background:#fef3c7; color:#15803d; border-color:#bbf7d0;" onclick="event.stopPropagation(); window.open('${BASE_URL}/uploads/${p.releaseProof}', '_blank')"><i class="fa fa-file-contract"></i> Rel. Proof</button>`;
+                }
+
+                // Action Column Logic
+                if (st === 'Returned') {
+                    actionBtn = `<div style="display:flex; justify-content:center;">${relProofBtn}${retProofBtn}<button class="btn-check" onclick="event.stopPropagation(); handleActionClick('${p.uniqueId}')">Details</button></div>`;
+                } else if (st === 'Borrowed') {
+                    if (p.borrower === currentUser.name) {
+                        actionBtn = `<div style="display:flex; justify-content:center;">${relProofBtn}<button class="btn-release" style="background:#dcfce7; color:#166534; border-color:#86efac" onclick="event.stopPropagation(); handleActionClick('${p.uniqueId}')">Initiate Return</button></div>`;
+                    } else {
+                        actionBtn = `<div style="display:flex; justify-content:center;">${relProofBtn}<small style="color:#666">Borrowed</small></div>`;
+                    }
+                } else if (st === 'Return Initiated') {
+                    if (currentUser.role !== 'admin') {
+                        actionBtn = `<div style="display:flex; justify-content:center;">${relProofBtn}<small style="color:#0038A8; font-weight:bold; cursor:pointer;" onclick="event.stopPropagation(); handleActionClick('${p.uniqueId}')">Check Status</small></div>`;
+                    } else if (isReleasing) {
+                        actionBtn = `<div style="display:flex; justify-content:center;">${relProofBtn}<button class="btn-release" style="background:#dcfce7; color:#166534; border-color:#86efac" onclick="event.stopPropagation(); handleActionClick('${p.uniqueId}')">Process Return</button></div>`;
+                    } else {
+                        actionBtn = `<div style="display:flex; justify-content:center;">${relProofBtn}<small style="color:#666">Return Initiated</small></div>`;
+                    }
+                } else {
+                    actionBtn = `<small style="color:#666">${st}</small>`;
+                }
+
+                const rowId = `row-${p.uniqueId.replace(/[^a-zA-Z0-9]/g, '')}`;
+
+                // Inner Expandable Table HTML
+                let itemsHtml = p.itemsList.map(i => `
+                    <tr>
+                        <td>${i.description}</td>
+                        <td>${i.serial}</td>
+                        <td>${i.asset || '-'}</td>
+                        <td>${i.property_number || '-'}</td>
+                        <td>${i.accessories || '-'}</td>
+                    </tr>
+                `).join('');
+
+                const innerTable = `
+                    <table class="inner-table">
+                        <thead><tr><th>Description</th><th>Serial No.</th><th>Asset No.</th><th>Property No.</th><th>Accessories</th></tr></thead>
+                        <tbody>${itemsHtml}</tbody>
+                    </table>
+                    <div style="margin-top: 0.8rem; font-size: 0.85rem; color: #475569;">
+                        <strong>Guard (Out):</strong> ${p.guardOut || '-'} &nbsp;&nbsp;|&nbsp;&nbsp; 
+                        <strong>Guard (In):</strong> ${p.guardIn || '-'} &nbsp;&nbsp;|&nbsp;&nbsp;
+                        <strong>Remarks:</strong> ${p.remarks || 'None'}
+                    </div>
+                `;
+
+                return `
+                <tr class="main-row" onclick="toggleDetails('${rowId}')" style="cursor: pointer; border-bottom: 1px solid #eee;">
+                    <td style="text-align:center;"><i class="fa fa-chevron-right expand-icon" id="icon-${rowId}"></i></td>
+                    <td style="font-weight: 600; color: var(--primary);">${p.uniqueId} <span style="font-size: 0.75rem; color: #64748b; font-weight: normal; margin-left: 5px;">(${p.itemsList.length} items)</span></td>
+                    <td>${p.borrower}</td>
+                    <td>${p.destination}</td>
+                    <td>${p.project}</td>
+                    <td>${p.issueDate ? p.issueDate.split(' ')[0] : '-'}</td>
+                    <td>${p.returnDate ? p.returnDate.split(' ')[0] : '-'}</td>
+                    <td>${statusBadge}</td>
+                    <td style="text-align:center;">${formsBtn}</td>
+                    <td style="text-align:center;">${actionBtn}</td>
+                </tr>
+                <tr class="details-row hidden-row" id="details-${rowId}">
+                    <td colspan="10" style="padding: 1.2rem 2.5rem 1.5rem 2.5rem; background-color: #f8fafc; border-bottom: 2px solid #cbd5e1; box-shadow: inset 0 3px 6px rgba(0,0,0,0.02);">
+                        ${innerTable}
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        // Handle expanding collapsing rows
+        function toggleDetails(rowId) {
+            const detailsRow = document.getElementById(`details-${rowId}`);
+            const icon = document.getElementById(`icon-${rowId}`);
+            if (detailsRow.classList.contains('expanded-row')) {
+                detailsRow.classList.remove('expanded-row');
+                detailsRow.classList.add('hidden-row');
+                icon.classList.replace('fa-chevron-down', 'fa-chevron-right');
+            } else {
+                detailsRow.classList.remove('hidden-row');
+                detailsRow.classList.add('expanded-row');
+                icon.classList.replace('fa-chevron-right', 'fa-chevron-down');
+            }
+        }
+        
+        // --- TRANSACTIONS ---
+        function handleActionClick(uniqueId) {
+             const item = issuedPasses.find(p => p.uniqueId === uniqueId);
+             if(!item) return;
+
+            const email = currentUser.email.toLowerCase();
+            const isReleasing = email === 'rcubinar@psa.gov.ph' || email === 'admin@psa.gov.ph';
+
+            if(item.status === 'Returned') {
+                document.getElementById('successRetTime').textContent = item.actualReturnDate || "Previously";
+                document.getElementById('successReturnModal').classList.remove('hidden');
+            } else if (item.status === 'Borrowed') {
+                // STRICT RULE: Only borrower can initiate
+                if (item.borrower === currentUser.name) {
+                    if(confirm("Initiate return for this item? Status will change to 'Return Initiated' so Releasing Officer can process it.")) {
+                        updatePassStatus(uniqueId, 'Return Initiated');
+                    }
+                } else {
+                    alert("Only the borrower (" + item.borrower + ") can initiate this return.");
+                }
+                return;
+            } else if (item.status === 'Return Initiated') {
+                if (currentUser.role !== 'admin') {
+                    alert("Return initiated. Please proceed to the Releasing Officer (Rigor Sison Cubinar) for verification and clearance.");
+                    return;
+                }
+                if (isReleasing) {
+                    openReturnModal(item);
+                } else {
+                    alert("Only the Releasing Officer (Rigor Sison Cubinar) can process returns.");
+                }
+            }
+        }
+
+        function openReturnModal(item) {
+            currentReturnItem = item;
+            document.getElementById('retDescTitle').textContent = item.description + " (and others)";
+            document.getElementById('retGatePassId').textContent = item.uniqueId;
+            document.getElementById('retSerial').textContent = "Batch Return";
+            const d = new Date(); document.getElementById('retTime').value = d.toISOString().slice(0,19).replace('T',' ');
+            document.getElementById('retGuard').value = '';
+            
+            // Clear previous file input and preview
+            const fileInput = document.getElementById('retProofFile');
+            if(fileInput) fileInput.value = '';
+            handleProofFileSelect(fileInput); // Hide preview
+            
+            const isAdmin = currentUser && currentUser.role === 'admin';
+            const guardGroup = document.getElementById('groupReturnGuard');
+            if(guardGroup) guardGroup.classList.remove('hidden');
+
+            document.getElementById('returnModal').classList.remove('hidden');
+        }
+
+        // Handle proof file selection preview
+        function handleProofFileSelect(input) {
+            const file = input.files ? input.files[0] : null;
+            const container = document.getElementById('proofPreviewContainer');
+            const img = document.getElementById('proofPreviewImg');
+            const pdfLink = document.getElementById('proofPreviewPdf');
+            
+            if (file) {
+                container.style.display = 'block';
+                const url = URL.createObjectURL(file);
+                
+                if (file.type.startsWith('image/')) {
+                    img.src = url; img.style.display = 'block';
+                    pdfLink.style.display = 'none';
+                } else if (file.type === 'application/pdf') {
+                    img.style.display = 'none';
+                    pdfLink.href = url; pdfLink.style.display = 'inline-block';
+                    pdfLink.textContent = "View PDF: " + file.name;
+                }
+            } else {
+                container.style.display = 'none';
+            }
+        }
+        
+        function submitReturn() {
+            const isAdmin = currentUser && currentUser.role === 'admin';
+            const guardVal = document.getElementById('retGuard').value;
+            const fileInput = document.getElementById('retProofFile');
+
+            if(isAdmin && !guardVal) return alert("Guard name required");
+            
+            // FILE UPLOAD VALIDATION
+            if (fileInput.files.length === 0) {
+                return alert("You MUST upload the signed Gate Pass (Proof of Return) to complete this process.");
+            }
+            
+            // Create FormData object for file upload
+            const formData = new FormData();
+            formData.append('uniqueId', currentReturnItem.uniqueId);
+            formData.append('serial', ''); // Return all linked to uniqueId
+            formData.append('returnGuard', guardVal);
+            formData.append('returnDate', document.getElementById('retTime').value);
+            formData.append('adminEmail', currentUser.email);
+            formData.append('proofFile', fileInput.files[0]);
+
+            fetch(`${API_URL}/return-gatepass`, {
+                method: 'POST', 
+                // Do NOT set Content-Type header when using FormData, browser does it automatically
+                body: formData 
+            }).then(res=>res.json()).then(r => {
+                if(r.success) {
+                    document.getElementById('returnModal').classList.add('hidden');
+                    alert("Return Completed and Proof Uploaded Successfully!");
+                    loadGatePasses(); loadInventory();
+                } else alert(r.message);
+            });
+        }
+
+        // --- MODAL & FORM ---
+        function openModal() {
+            const d = new Date(); document.getElementById('modalTimeOut').value = d.toISOString().slice(0,19).replace('T',' ');
+            document.getElementById('modalBorrower').value = currentUser.name;
+            
+            const isAdmin = currentUser.role === 'admin';
+            document.getElementById('groupRemarks').classList.toggle('hidden', !isAdmin);
+
+            modalItems = []; renderModalItems(); updateEquipmentDatalist();
+            document.getElementById('gatePassModal').classList.remove('hidden');
+        }
+        function closeModal() { document.getElementById('gatePassModal').classList.add('hidden'); }
+        
+        function updateEquipmentDatalist() {
+            const activeSerials = new Set(issuedPasses.filter(p => p.status !== 'Returned' && p.status !== 'Rejected').map(p => p.serial));
+            modalItems.forEach(i => activeSerials.add(i.serial));
+
+            const availableItems = inventoryData.filter(i => i.status === 'Available' && !activeSerials.has(i.serial));
+            document.getElementById('equipmentList').innerHTML = availableItems.map(i => `<option value="${i.serial}">${i.asset} - ${i.type}</option>`).join('');
+
+            const bulkSelect = document.getElementById('bulkTypeSelect');
+            const currentVal = bulkSelect.value;
+            bulkSelect.innerHTML = '<option value="">-- Select Device Type --</option>';
+            const types = [...new Set(inventoryData.map(i => i.type))].sort();
+            types.forEach(t => {
+                const count = inventoryData.filter(i => i.type === t && i.status === 'Available' && !activeSerials.has(i.serial)).length;
+                if(count > 0) {
+                    const opt = document.createElement('option');
+                    opt.value = t;
+                    opt.textContent = `${t} (${count} available)`;
+                    bulkSelect.appendChild(opt);
+                }
+            });
+            if(currentVal) bulkSelect.value = currentVal;
+        }
+        
+        function updateItemDescription() {
+            const val = document.getElementById('modalEquipmentSearch').value;
+            if (!val) {
+                document.getElementById('modalItemDescription').value = '';
+                return;
+            }
+            if (val.trim().split(/[\s,]+/).length > 1) {
+                document.getElementById('modalItemDescription').value = 'Bulk Entry Mode';
+            } else {
+                const item = inventoryData.find(i => i.serial === val);
+                document.getElementById('modalItemDescription').value = item ? item.type : '';
+            }
+        }
+
+        function addModalItem() {
+            const inputVal = document.getElementById('modalEquipmentSearch').value;
+            if(!inputVal) return alert("Please enter serial number(s)");
+
+            const serials = inputVal.split(/[\s,]+/).filter(s => s.trim() !== '');
+            
+            let addedCount = 0;
+            let errors = [];
+            
+            let acc = [];
+            if(document.getElementById('accCharger').checked) acc.push("Charger");
+            if(document.getElementById('accPBank').checked) acc.push("P.Bank");
+            if(document.getElementById('accMouse').checked) acc.push("Mouse");
+            if(document.getElementById('accBag').checked) acc.push("Bag");
+            if(document.getElementById('accOther').value) acc.push(document.getElementById('accOther').value);
+            const accessoriesStr = acc.length ? acc.join(", ") : "None";
+
+            serials.forEach(s => {
+                const item = inventoryData.find(i => i.serial === s);
+                
+                if(!item) {
+                    errors.push(`${s} (Not found)`);
+                    return;
+                }
+                
+                if(modalItems.some(i => i.serial === s)) {
+                    errors.push(`${s} (Already added)`);
+                    return;
+                }
+
+                const isUnavailable = issuedPasses.some(p => p.serial === s && p.status !== 'Returned' && p.status !== 'Rejected');
+                
+                if (isUnavailable || item.status === 'Borrowed') {
+                    errors.push(`${s} (Unavailable)`);
+                    return;
+                }
+
+                modalItems.push({ 
+                    serial: item.serial, 
+                    asset: item.asset, 
+                    property_number: item.property_number, 
+                    description: item.type, 
+                    accessories: accessoriesStr 
+                });
+                addedCount++;
+            });
+            
+            renderModalItems();
+            updateEquipmentDatalist();
+            document.getElementById('modalEquipmentSearch').value = ''; 
+            document.getElementById('modalItemDescription').value = '';
+
+            if(addedCount > 0) {
+                if(errors.length > 0) {
+                    alert(`Added ${addedCount} items.\nFailed: ${errors.join(', ')}`);
+                } else if (serials.length > 1) {
+                    alert(`Successfully added ${addedCount} items.`);
+                }
+            } else if (errors.length > 0) {
+                alert(`No items added.\nErrors: ${errors.join(', ')}`);
+            }
+        }
+
+        function addBulkItems() {
+            const type = document.getElementById('bulkTypeSelect').value;
+            const qty = parseInt(document.getElementById('bulkQtyInput').value);
+
+            if(!type) return alert("Please select a device type.");
+            if(qty < 1) return alert("Quantity must be at least 1.");
+
+            let acc = [];
+            if(document.getElementById('bulkAccCharger').checked) acc.push("Charger");
+            if(document.getElementById('bulkAccPBank').checked) acc.push("P.Bank");
+            if(document.getElementById('bulkAccMouse').checked) acc.push("Mouse");
+            if(document.getElementById('bulkAccBag').checked) acc.push("Bag");
+            if(document.getElementById('bulkAccOther').value) acc.push(document.getElementById('bulkAccOther').value);
+            const accessoriesStr = acc.length ? acc.join(", ") : "None";
+
+            const activeSerials = new Set(issuedPasses.filter(p => p.status !== 'Returned' && p.status !== 'Rejected').map(p => p.serial));
+            modalItems.forEach(i => activeSerials.add(i.serial));
+
+            const candidates = inventoryData.filter(i => 
+                i.type === type && 
+                i.status === 'Available' && 
+                !activeSerials.has(i.serial)
+            );
+
+            if(candidates.length < qty) {
+                return alert(`Not enough items available. Requested: ${qty}, Available: ${candidates.length}`);
+            }
+
+            candidates.slice(0, qty).forEach(item => {
+                modalItems.push({
+                    serial: item.serial,
+                    asset: item.asset,
+                    property_number: item.property_number,
+                    description: item.type,
+                    accessories: accessoriesStr
+                });
+            });
+
+            renderModalItems();
+            updateEquipmentDatalist();
+            alert(`Added ${qty} ${type}(s).`);
+        }
+
+        function renderModalItems() {
+            document.getElementById('modalItemsBody').innerHTML = modalItems.length ? modalItems.map((i,idx) => `<div class="modal-table-row"><div>${i.serial}</div><div>${i.asset}</div><div>${i.property_number}</div><div>${i.description}</div><div>${i.accessories}</div><div style="text-align:center;"><button onclick="modalItems.splice(${idx},1);renderModalItems();updateEquipmentDatalist()" class="remove-btn"><i class="fa fa-trash"></i></button></div></div>`).join('') : '<div class="modal-table-row" style="text-align:center;color:#94a3b8;display:block;padding:2rem;">No items added yet.</div>';
+        }
+        
+        function saveGatePass() {
+            if(!modalItems.length) return alert("Add items first");
+            const initialStatus = 'Pending'; 
+            
+            fetch(`${API_URL}/save-gatepass`, {
+                method: 'POST', headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({
+                    uniqueId: nextGatePassId,
+                    borrower: document.getElementById('modalBorrower').value,
+                    project: document.getElementById('modalProject').value,
+                    destination: document.getElementById('modalDestination').value,
+                    guard: '', // Field has been removed from modal
+                    issueDate: document.getElementById('modalTimeOut').value,
+                    returnDate: document.getElementById('modalReturnDate').value,
+                    remarks: document.getElementById('modalRemarks').value,
+                    items: modalItems,
+                    status: initialStatus,
+                    adminEmail: currentUser.email
+                })
+            }).then(res=>res.json()).then(r => {
+                if(r.success) {
+                    alert("Transaction Saved! Status: Pending Inspection"); 
+                    loadGatePasses(); closeModal(); loadInventory(); 
+                } else alert(r.message);
+            });
+        }
+
+        // --- PDF GENERATION ---
+        function renderPdfSelectionList() {
+            const s = document.getElementById('pdfSearch').value.toLowerCase();
+            const g = {}; issuedPasses.forEach(p => { if(!g[p.uniqueId]) g[p.uniqueId]={b:p.borrower,c:0}; g[p.uniqueId].c++; });
+            document.getElementById('pdfRecordList').innerHTML = Object.keys(g).filter(k => (k+g[k].b).toLowerCase().includes(s)).map(k => 
+                `<div class="record-item"><input type="checkbox" onchange="togglePdf('${k}',this.checked)" ${selectedPdfRecords.has(k)?'checked':''}><div><div style="font-weight:600;">${k} (${g[k].c})</div><div style="color:#666;">${g[k].b}</div></div></div>`
+            ).join('');
+            const c = selectedPdfRecords.size;
+            const w = document.getElementById('pdfSelectionWarning');
+            w.innerHTML = c ? `<i class="fa fa-check-circle"></i> ${c} selected` : '<i class="fa fa-exclamation-triangle"></i> No selection';
+            w.style.background = c ? '#ecfdf5' : '#fffbeb'; w.style.color = c ? '#047857' : '#b45309';
+        }
+        function togglePdf(id, on) { on ? selectedPdfRecords.add(id) : selectedPdfRecords.delete(id); renderPdfSelectionList(); }
+        function toggleSelectAll(on) { 
+            const s = document.getElementById('pdfSearch').value.toLowerCase();
+            new Set(issuedPasses.map(p=>p.uniqueId)).forEach(id => { if(id.toLowerCase().includes(s)) on ? selectedPdfRecords.add(id) : selectedPdfRecords.delete(id); });
+            renderPdfSelectionList();
+        }
+        function getSelectedData() { return issuedPasses.filter(p => selectedPdfRecords.has(p.uniqueId)); }
+        
+        // TAGS
+        function handleTagKey(e) { if(e.key==='Enter') { addSig(e.target.value); e.target.value=''; } }
+        function handleTagSelect(e) { if(e.target.value) { addSig(e.target.value); e.target.value=''; } }
+        function addSig(n) { if(n.trim() && !sigTags.includes(n.trim())) { sigTags.push(n.trim()); renderTags(); } }
+        function removeSigTag(index) { sigTags.splice(index, 1); renderTags(); }
+        function renderTags() { document.getElementById('activeTags').innerHTML = sigTags.map((t,i) => `<div class="tag-chip">${t} <i class="fa fa-times" onclick="removeSigTag(${i})"></i></div>`).join(''); }
+
+        // PDF LOGIC
+        function generateGatePassPDF(overrideData = null, overrideSigs = null, overrideApp = null, overridePos1 = null, overridePos2 = null) {
+            const allData = overrideData || getSelectedData();
+            if(!allData.length) return alert("Select records");
+            
+            const sigs = overrideSigs || [document.getElementById('sigSelect').value];
+            const appName = overrideApp !== null ? overrideApp : document.getElementById('sigApprovedName').value;
+            const appPos1 = overridePos1 !== null ? overridePos1 : document.getElementById('sigApprovedPos1').value;
+            const appPos2 = overridePos2 !== null ? overridePos2 : document.getElementById('sigApprovedPos2').value;
+
+            const doc = new window.jspdf.jsPDF();
+            const grouped = {};
+            
+            // Group selected data by unique Gate Pass ID
+            allData.forEach(p => { 
+                if(!grouped[p.uniqueId]) grouped[p.uniqueId] = []; 
+                grouped[p.uniqueId].push(p); 
+            });
+            
+            const imgPSA = document.getElementById('pdf-logo-psa');
+            const imgBP = document.getElementById('pdf-logo-bp');
+
+            Object.keys(grouped).forEach((uid, idx) => {
+                if(idx > 0) doc.addPage(); // Add a new page for different Gate Pass
+                const d = grouped[uid], m = d[0];
+                const gpNumOnly = m.uniqueId.split('-').pop(); // Extracts only the number (e.g. "001")
+                
+                try {
+                    // Bagong Pilipinas logo on the left
+                    if (imgBP && imgBP.complete) doc.addImage(imgBP, 'PNG', 14, 7, 24, 24);
+                    
+                    // Box for Gate Pass Number on the right (above PSA logo)
+                    doc.setLineWidth(0.2);
+                    doc.rect(170, 5, 28, 9);
+                    doc.setFontSize(6.5); doc.setFont(undefined, 'bold');
+                    doc.text("GATE PASS NO.:", 184, 8.5, {align: 'center'});
+                    doc.setFontSize(9);
+                    doc.text(gpNumOnly, 184, 12.5, {align: 'center'});
+
+                    // PSA logo below the box on the right (Made slightly smaller to 20x20)
+                    if (imgPSA && imgPSA.complete) doc.addImage(imgPSA, 'PNG', 174, 16, 20, 20);
+                } catch(e) { console.warn("Logo rendering error", e); }
+
+                doc.setFontSize(8); doc.setFont(undefined, 'normal'); doc.text("Republic of the Philippines", 105, 10, {align:'center'});
+                doc.setFontSize(11); doc.setFont(undefined,'bold'); doc.text("PHILIPPINE STATISTICS AUTHORITY", 105, 15, {align:'center'});
+                doc.setFontSize(9); doc.setFont(undefined,'normal'); doc.text("NCR - PROVINCIAL STATISTICAL OFFICE V", 105, 20, {align:'center'});
+                doc.setFontSize(8); doc.text("LAS PIÑAS • MUNTINLUPA • PARAÑAQUE • PASAY", 105, 24, {align:'center'});
+                
+                // Moved Date under BP logo
+                doc.setFontSize(9); doc.setFont(undefined,'normal'); 
+                doc.text(`Date: ${new Date().toLocaleDateString()}`, 26, 38, {align: 'center'});
+                
+                let y = 50; doc.setFontSize(10); doc.setFont(undefined,'bold'); doc.text("TO THE GUARD ON DUTY:", 14, y); y+=8;
+                
+                // Dynamically calculate horizontal spacing for the sentence
+                let currentX = 14;
+                const spaceGap = 3; // Standard space width margin
+                
+                doc.setFont(undefined,'normal'); doc.text("Please allow", currentX, y);
+                currentX += doc.getTextWidth("Please allow") + spaceGap;
+                
+                doc.setFont(undefined,'bold'); doc.text(m.borrower, currentX, y); doc.line(currentX, y+1, currentX+doc.getTextWidth(m.borrower), y+1);
+                currentX += doc.getTextWidth(m.borrower) + spaceGap;
+                
+                doc.setFont(undefined,'normal'); doc.text("to bring out the property listed below to", currentX, y);
+                currentX += doc.getTextWidth("to bring out the property listed below to") + spaceGap;
+                
+                doc.setFont(undefined,'bold'); doc.text(m.destination, currentX, y); doc.line(currentX, y+1, currentX + doc.getTextWidth(m.destination), y+1);
+                currentX += doc.getTextWidth(m.destination) + spaceGap;
+                
+                doc.setFont(undefined,'normal'); doc.text("for", currentX, y);
+                currentX += doc.getTextWidth("for") + spaceGap;
+                
+                doc.setFont(undefined,'bold'); doc.text(m.project, currentX, y); doc.line(currentX, y+1, currentX + doc.getTextWidth(m.project), y+1);
+                currentX += doc.getTextWidth(m.project) + 0.5; // No gap before the period
+                
+                doc.setFont(undefined,'normal'); doc.text(".", currentX, y);
+                
+                doc.autoTable({ startY: y+15, head:[['Description','Accessories','Serial','Asset Tag','Property No','Destination','Date','Return']], body:d.map(i=>[i.description,i.accessories,i.serial,i.asset,i.property_number||'',i.destination,i.issueDate, i.actualReturnDate ? i.actualReturnDate.split(' ')[0] : '']), theme:'plain', styles:{fontSize:8,cellPadding:2,lineColor:[0,0,0],lineWidth:0.1,halign:'center'}, headStyles:{fillColor:[220,220,220],fontStyle:'bold'}, columnStyles:{0:{halign:'left'},1:{halign:'left'}} });
+                y = doc.lastAutoTable.finalY + 10; doc.setFontSize(9); doc.setFont(undefined,'bold'); doc.text("Remarks:", 14, y); doc.setFont(undefined,'normal'); doc.text(m.remarks||"N/A", 14, y+5);
+                doc.line(14, y+7, 195, y+7); doc.line(14, y+14, 195, y+14);
+                
+                y += 25;
+
+                if (y > 210) { doc.addPage(); y = 30; } // Prevent signatures from getting cut off
+                const sigBlock = (t,n,p1,p2,x, yOffset) => { 
+                    doc.setFontSize(9); doc.setFont(undefined,'bold'); doc.text(t, x+35, yOffset, {align:'center'}); 
+                    doc.setFontSize(10); doc.setFont(undefined,'bold'); doc.text(n || "", x+35, yOffset+20, {align:'center'}); doc.line(x, yOffset+22, x+70, yOffset+22); 
+                    doc.setFontSize(8); doc.setFont(undefined,'italic'); 
+                    doc.text(p1, x+35, yOffset+26, {align:'center'}); 
+                    if (p2) doc.text(p2, x+35, yOffset+30, {align:'center'});
+                };
+                
+                sigBlock("Inspected / Checked by:", sigs[0], "Property and Supply Officer", null, 25, y);
+                sigBlock("Approved by:", appName, appPos1, appPos2, 115, y);
+                
+                y += 45; // Spacing between officers and guards
+
+                if (y > 240) { doc.addPage(); y = 30; }
+                
+                // Centered single guard signature block
+                sigBlock("Guard on Duty (Return):", (m.guardIn || "").toUpperCase(), "Signature Over Printed Name", null, 70, y);
+
+                const footerY = 275; doc.setFontSize(7); doc.setFont(undefined,'normal'); doc.setTextColor(60,60,60);
+                doc.text("3rd Floor STWLPC Building, 335-338 Sen. Gil Puyat Avenue (Buendia)", 105, footerY, {align:'center'});
+                doc.text("Barangay 49 Zone 7, Pasay City Philippines 1300", 105, footerY+3, {align:'center'});
+                doc.text("Telephone (632) 8338-8284 • Telefax (632) 834-0051", 105, footerY+6, {align:'center'});
+                doc.text("Email Address: ncr5@psa.gov.ph, Website: www.psa.gov.ph", 105, footerY+9, {align:'center'});
+            });
+            
+            const fileName = Object.keys(grouped).length === 1 ? `Gate_Pass_${Object.keys(grouped)[0]}.pdf` : "Gate_Passes_Batch.pdf";
+            doc.save(fileName);
+        }
+
+        function generateTransmittalPDF(overrideData = null, overrideSigs = null, overrideOffice = null) {
+            const allData = overrideData || getSelectedData();
+            if(!allData.length) return alert("Select records.");
+            
+            const sigs = overrideSigs || [document.getElementById('sigSelect').value];
+            const office = overrideOffice !== null ? overrideOffice : document.getElementById('transmittalOffice').value;
+
+            const doc = new window.jspdf.jsPDF();
+            const grouped = {};
+            
+            allData.forEach(p => { 
+                if(!grouped[p.uniqueId]) grouped[p.uniqueId] = []; 
+                grouped[p.uniqueId].push(p); 
+            });
+
+            const imgPSA = document.getElementById('pdf-logo-psa');
+            const imgBP = document.getElementById('pdf-logo-bp');
+
+            Object.keys(grouped).forEach((uid, idx) => {
+                if(idx > 0) doc.addPage();
+                const d = grouped[uid], m = d[0];
+                const gpNumOnly = m.uniqueId.split('-').pop();
+                
+                try {
+                    // Restored BP Logo
+                    if (imgBP && imgBP.complete) doc.addImage(imgBP, 'PNG', 14, 7, 24, 24);
+
+                    // Box for Gate Pass Number on the right
+                    doc.setLineWidth(0.2);
+                    doc.rect(170, 5, 28, 9);
+                    doc.setFontSize(6.5); doc.setFont(undefined, 'bold');
+                    doc.text("GATE PASS NO.:", 184, 8.5, {align: 'center'});
+                    doc.setFontSize(9);
+                    doc.text(gpNumOnly, 184, 12.5, {align: 'center'});
+
+                    // PSA Logo (Made slightly smaller to 20x20)
+                    if (imgPSA && imgPSA.complete) doc.addImage(imgPSA, 'PNG', 174, 16, 20, 20);
+                } catch(e) { console.warn("Logo rendering error", e); }
+
+                doc.setFontSize(11); doc.setFont(undefined,'normal'); doc.text("Republic of the Philippines", 105, 10, {align:'center'});
+                doc.setFontSize(12); doc.setFont(undefined,'bold'); doc.text("PHILIPPINE STATISTICS AUTHORITY", 105, 16, {align:'center'});
+                doc.setFontSize(10); doc.setFont(undefined,'bold'); doc.text("2024 POPCEN-CBMS", 105, 24, {align:'center'});
+                doc.setFontSize(11); doc.text(office, 105, 32, {align:'center'});
+                doc.setFontSize(14); doc.text("TRANSMITTAL/RECEIPT FORM", 105, 45, {align:'center'}); doc.line(65, 46, 145, 46);
+                
+                // Add Date under BP logo
+                doc.setFontSize(9); doc.setFont(undefined,'normal'); 
+                doc.text(`Date: ${new Date().toLocaleDateString()}`, 26, 38, {align: 'center'});
+
+                const counts = {}; let total = 0;
+                d.forEach(i => { counts[i.description] = (counts[i.description]||0)+1; total++; if(i.accessories && i.accessories!=="None") i.accessories.split(',').forEach(a=>{ if(a.trim()) {counts[a.trim()]=(counts[a.trim()]||0)+1; total++} }); });
+                const sumBody = Object.keys(counts).map(k => [k, counts[k]]); sumBody.push([{content:'TOTAL',styles:{fontStyle:'bold',halign:'right'}},{content:total,styles:{fontStyle:'bold'}}]);
+                doc.setFontSize(10); doc.setFont(undefined, 'normal'); doc.text("Summary of Items:", 14, 60);
+                doc.autoTable({ startY:64, head:[['Item Description','Qty']], body:sumBody, theme:'plain', styles:{fontSize:10,cellPadding:2,lineColor:[0,0,0],lineWidth:0.1}, headStyles:{fillColor:[220,220,220],textColor:0,fontStyle:'bold',halign:'left'}, columnStyles:{1:{halign:'center',cellWidth:30}} });
+
+                doc.autoTable({ startY:doc.lastAutoTable.finalY+10, head:[['No.','Item Names','Serial Number','Asset Tag No.','Property No.','Units','Accessories']], body:d.map((i,idx)=>[idx+1,i.description,i.serial,i.asset,i.property_number||'',"1",i.accessories]), theme:'plain', styles:{fontSize:10,cellPadding:2,lineColor:[0,0,0],lineWidth:0.1,valign:'middle'}, headStyles:{fillColor:[220,220,220],textColor:0,fontStyle:'bold',halign:'center'}, columnStyles:{0:{halign:'center'},5:{halign:'center'}} });
+                
+                let y = doc.lastAutoTable.finalY + 40; 
+                if (y > 240) { doc.addPage(); y = 30; } // Page break check
+                const iss = sigs[0], rec = m.borrower||" ";
+                doc.text("Received by:", 40, y, {align:'center'}); doc.text("Issued by:", 160, y, {align:'center'}); y+=15;
+                doc.setFont(undefined,'bold'); doc.text(rec.toUpperCase(), 40, y, {align:'center'}); doc.line(15, y+1, 65, y+1);
+                doc.text(iss.toUpperCase(), 160, y, {align:'center'}); doc.line(135, y+1, 185, y+1);
+                y+=5; doc.setFont(undefined,'italic'); doc.setFontSize(9); doc.text("Signature Over Printed Name", 40, y, {align:'center'}); doc.text("Signature Over Printed Name", 160, y, {align:'center'});
+                y+=5; doc.text("End User / Borrower", 40, y, {align:'center'}); doc.text("Property and Supply Officer", 160, y, {align:'center'});
+                y+=10; doc.setFont(undefined,'normal'); const dt = new Date().toLocaleDateString(); doc.text(`Date: ${dt}`, 40, y, {align:'center'}); doc.text(`Date: ${dt}`, 160, y, {align:'center'});
+            });
+            
+            const fileName = Object.keys(grouped).length === 1 ? `Transmittal_${Object.keys(grouped)[0]}.pdf` : "Transmittals_Batch.pdf";
+            doc.save(fileName);
+        }
+
+        function generateAckPDF(overrideData = null) {
+            const allData = overrideData || getSelectedData();
+            if(!allData.length) return alert("Select records");
+            
+            const doc = new window.jspdf.jsPDF('landscape');
+            const grouped = {};
+            
+            allData.forEach(p => { 
+                if(!grouped[p.uniqueId]) grouped[p.uniqueId] = []; 
+                grouped[p.uniqueId].push(p); 
+            });
+            
+            const w = doc.internal.pageSize.width;
+            const imgPSA = document.getElementById('pdf-logo-psa');
+            const imgBP = document.getElementById('pdf-logo-bp');
+
+            Object.keys(grouped).forEach((uid, idx) => {
+                if(idx > 0) doc.addPage('landscape');
+                const d = grouped[uid], m = d[0];
+                const gpNumOnly = m.uniqueId.split('-').pop();
+                
+                try {
+                    // Restored BP Logo
+                    if (imgBP && imgBP.complete) doc.addImage(imgBP, 'PNG', 40, 7, 24, 24);
+
+                    // Box for Gate Pass Number on the right
+                    doc.setLineWidth(0.2);
+                    doc.rect(w - 66, 5, 28, 9);
+                    doc.setFontSize(6.5); doc.setFont(undefined, 'bold');
+                    doc.text("GATE PASS NO.:", w - 52, 8.5, {align: 'center'});
+                    doc.setFontSize(9);
+                    doc.text(gpNumOnly, w - 52, 12.5, {align: 'center'});
+
+                    // PSA Logo (Made slightly smaller to 20x20)
+                    if (imgPSA && imgPSA.complete) doc.addImage(imgPSA, 'PNG', w - 62, 16, 20, 20);
+                } catch(e) { console.warn("Logo rendering error", e); }
+
+                doc.setFontSize(8); doc.setFont(undefined,'normal'); doc.text("Republic of the Philippines", w/2, 10, {align:'center'});
+                doc.setFontSize(11); doc.setFont(undefined,'bold'); doc.text("PHILIPPINE STATISTICS AUTHORITY", w/2, 15, {align:'center'});
+                doc.setFontSize(9); doc.setFont(undefined,'normal'); doc.text("NCR - PROVINCIAL STATISTICAL OFFICE V", w/2, 20, {align:'center'});
+                doc.setFontSize(8); doc.text("LAS PIÑAS • MUNTINLUPA • PARAÑAQUE • PASAY", w/2, 24, {align:'center'});
+                doc.setFontSize(14); doc.setFont(undefined,'bold'); doc.text("Acknowledgment Form", w/2, 38, {align:'center'}); doc.line(110, 39, 186, 39);
+                
+                // Add Date under BP logo
+                doc.setFontSize(9); doc.setFont(undefined,'normal'); 
+                doc.text(`Date: ${new Date().toLocaleDateString()}`, 52, 38, {align: 'center'});
+
+                let y = 52; doc.setFontSize(10); doc.setFont(undefined,'normal');
+                const txts = [
+                    "All hired field-based personnel for the specified project listed below acknowledges the receipt of the following: a) tablet, b) accessories – compatible case and adapter, and c) powerbank.",
+                    "All personnel who were given these devices will be held liable for any acts of negligence and malicious intent resulting to the loss or damage of these tablets. Should there be a lost/damaged tablet, the responsible personnel should immediately inform the incident to their immediate supervisor.[1]",
+                    "Upon the evaluation of the Philippine Statistics Authority (PSA) Provincial Statistical Office (PSO) Chief Statistical Specialist (CSS), an anticipated cost required to repair the damage in the tablet must be shouldered by the liable personnel. In the event that the tablet is lost, a salary deduction equivalent to the market value of the comparable device must be charged against the responsible personnel. Due to this, it is crucial to exercise caution and care to the equipment/device entrusted by the PSA to every field-based personnel for the successful and secure operationalization.",
+                    "Affixing your name and signature in the next page signifies that you hereby acknowledge the receipt of the above-listed devices/items under your name and fully understand the responsibilities attached to these."
+                ];
+                txts.forEach(t => { const s = doc.splitTextToSize(t, 270); doc.text(s, 14, y); y += (s.length*5)+5; });
+                
+                doc.setFont(undefined,'bold'); doc.text(`Project: ${m.project}`, 14, y); doc.text("Instructor: __________________", 150, y); y+=10;
+                doc.autoTable({ startY: y, head:[['No.','Name of Hired Field-Based Personnel','Tablet Brand','Serial Number','Asset Tag Number','Property Number','With Powerbank and/or Accessories\n(Check all that apply)','Signature','Date of Acknowledgement']], body:d.map((i,idx)=>[idx+1, "", i.description, i.serial, i.asset, i.property_number||'', i.accessories, "", ""]), theme:'plain', styles:{fontSize:8,cellPadding:2,lineColor:[0,0,0],lineWidth:0.1,halign:'center'}, headStyles:{fillColor:[220,220,220],fontStyle:'bold'}, columnStyles:{1:{cellWidth:40},6:{cellWidth:35}} });
+                
+                const footY = doc.internal.pageSize.height - 20; doc.setFontSize(8); doc.setFont(undefined,'italic');
+                const note = "[1] Following the data breach protocol of the PSA, lost and damaged tablets will be reported by the PSA field office to the PSA Central Office subject matter division/service/office and the PSA Legal Service-Data Protection and Security Unit through dpsu@psa.gov.ph within 24 hours from the discovery of the incident.";
+                doc.text(doc.splitTextToSize(note, 270), 14, footY);
+            });
+            
+            const fileName = Object.keys(grouped).length === 1 ? `Ack_Form_${Object.keys(grouped)[0]}.pdf` : "Ack_Forms_Batch.pdf";
+            doc.save(fileName);
+        }
+
+        // --- TABS & EXCEL ---
+        function switchMainTab(t) {
+            document.querySelectorAll('.nav-tab-btn').forEach(b => b.classList.remove('active'));
+            const btnId = 'tab' + t.charAt(0).toUpperCase() + t.slice(1);
+            const activeBtn = document.getElementById(btnId);
+            if(activeBtn) {
+                activeBtn.classList.add('active');
+                const color = window.getComputedStyle(activeBtn).backgroundColor;
+                document.querySelector('.action-bar').style.borderColor = color;
+            }
+
+            const views = ['viewIssue', 'viewRequests', 'viewDownload', 'viewUsers', 'viewProperty', 'viewInspection', 'viewApproval', 'viewReleasing'];
+            views.forEach(v => {
+                const el = document.getElementById(v);
+                if(el) el.classList.add('hidden');
+            });
+
+            const viewId = 'view' + t.charAt(0).toUpperCase() + t.slice(1);
+            const viewEl = document.getElementById(viewId);
+            if(viewEl) viewEl.classList.remove('hidden');
+
+            if(t==='download') renderPdfSelectionList();
+            if(currentUser && currentUser.role === 'admin') renderAdminWorkflowTabs();
+        }
+        
+        function handleFileUpload(input) {
+            const formData = new FormData();
+            formData.append('file', input.files[0]);
+            formData.append('adminEmail', currentUser.email);
+            fetch(`${API_URL}/import-inventory`, { method: 'POST', body: formData })
+            .then(res => res.json()).then(res => {
+                alert(res.message);
+                if(res.success) loadInventory();
+            })
+            .catch(err => alert("Upload failed: " + err))
+            .finally(() => { input.value = ''; });
+        }
+        function downloadTemplate() {
+            const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["serial_number","asset_no","property_number","equipment_type"],["SN001","PSA001","PN001","Laptop"]]), "Template");
+            XLSX.writeFile(wb, "Template.xlsx");
+        }
+        
+        // Fixed search logic
+        function filterPasses(v) { 
+            const isAdmin = currentUser && currentUser.role === 'admin';
+            // Base the search only on what the user is allowed to see
+            const baseData = isAdmin ? issuedPasses : issuedPasses.filter(p => p.borrower === currentUser.name);
+            const filtered = baseData.filter(p => JSON.stringify(p).toLowerCase().includes(v.toLowerCase()));
+            renderIssuedTable(filtered); 
+        }
+        function filterPdfList() { renderPdfSelectionList(); }
+    </script>
+</body>
+</html>
